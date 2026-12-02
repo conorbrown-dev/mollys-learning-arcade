@@ -48,6 +48,8 @@
     "start:production": "node production.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.0",
+    "@fontsource/andika": "^5.3.0",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "lucide": "^1.16.0",

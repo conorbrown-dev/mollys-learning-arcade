@@ -23,6 +23,10 @@ import {
 import { coreCourseRoadmap } from "./coreCourseRoadmaps";
 import { KindergartenLessonActivity } from "./KindergartenLessonActivity";
 import { GuidedLessonPlayer } from "./GuidedLessonPlayer";
+import { QuestionPrompt } from "./QuestionPrompt";
+import "@fontsource/andika/400.css";
+import "@fontsource/andika/700.css";
+import "@fontsource-variable/fredoka/wght.css";
 import "./learning.css";
 
 type ProgressAttempt = {
@@ -1706,34 +1710,32 @@ export function LearningApp(): JSX.Element {
                 Take a break
               </button>
             )}
-            {session.question.interaction.visual && (
-              <div
-                className="learning-visual"
-                role="img"
-                aria-label={`${session.question.interaction.visual.count} stars`}
-              >
-                {session.question.interaction.visual.count > 0 ? (
-                  "★".repeat(session.question.interaction.visual.count)
-                ) : (
-                  <span className="empty-visual">No stars</span>
-                )}
-              </div>
-            )}
-            <div className="prompt">
-              <h1>{session.question.prompt.text}</h1>
-              <button
-                className="speaker-button"
-                onClick={() =>
-                  void speak(
-                    session.question.accessibility.spokenPrompt ??
-                      session.question.prompt.text,
-                  )
-                }
-                aria-label="Replay question"
-              >
-                🔊
-              </button>
-            </div>
+            <QuestionPrompt
+              text={session.question.prompt.text}
+              speakerLabel="Replay question"
+              onSpeak={() =>
+                void speak(
+                  session.question.accessibility.spokenPrompt ??
+                    session.question.prompt.text,
+                )
+              }
+              className="prompt"
+              between={
+                session.question.interaction.visual && (
+                  <div
+                    className="learning-visual"
+                    role="img"
+                    aria-label={`${session.question.interaction.visual.count} stars`}
+                  >
+                    {session.question.interaction.visual.count > 0 ? (
+                      "★".repeat(session.question.interaction.visual.count)
+                    ) : (
+                      <span className="empty-visual">No stars</span>
+                    )}
+                  </div>
+                )
+              }
+            />
             {session.question.prompt.instructions && (
               <p className="question-instructions">
                 {session.question.prompt.instructions}

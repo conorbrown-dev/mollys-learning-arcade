@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isCurriculumCueAvailable, playCurriculumCue, speak, stopSpeaking } from "../quiz/speech";
+import { QuestionPrompt } from "./QuestionPrompt";
 import type { AnswerResult, HintResult, LessonActivityView, LessonChoiceView, LessonPresentationView, LessonSupportLevel } from "./learningApplication";
 
 const CONTINUE_FILL_MS = 1_200;
@@ -93,14 +94,17 @@ function ControlledTextReader({ presentation, selectedChoice, result, isBusy, is
   onSelect: (choiceId: string) => void;
   onReadHelp: () => void;
 }): JSX.Element {
-  // A single short sentence is shown large for early decoding; a longer Grade 1
-  // passage is shown at reading size so it stays legible on one screen.
-  const isPassage = presentation.text.trim().split(/\s+/).length > 6;
   return <section className="controlled-text-reader">
-    <p className={`controlled-sentence${isPassage ? " is-passage" : ""}`}>{presentation.text}</p>
     {!result && <button className="secondary" type="button" disabled={isRequestingHint || isBusy} onClick={onReadHelp}>Read it to me</button>}
     <ChoiceBoard choices={presentation.choices} selected={selectedChoice} disabled={Boolean(result) || isBusy} onSelect={onSelect} />
   </section>;
+}
+
+function ControlledTextPassage({ text }: { text: string }): JSX.Element {
+  // A single short sentence is shown large for early decoding; a longer Grade 1
+  // passage is shown at reading size so it stays legible on one screen.
+  const isPassage = text.trim().split(/\s+/).length > 6;
+  return <div className="controlled-text-passage"><p className={`controlled-sentence${isPassage ? " is-passage" : ""}`}>{text}</p></div>;
 }
 
 function ContinueButton({ label, disabled, onFilled }: { label: string; disabled: boolean; onFilled: () => Promise<void> }): JSX.Element {
@@ -209,7 +213,14 @@ export function KindergartenLessonActivity({ activity, position, length, result,
     </div>
     <div className="lesson-progress-track" role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={length} aria-valuenow={position + 1}><span style={{ width: `${((position + 1) / length) * 100}%` }} /></div>
     <TutorPanel activity={activity} result={result} />
-    <div className="lesson-prompt-row"><h1 id="lesson-prompt">{activity.prompt}</h1><button className="speaker-button" type="button" onClick={() => { stopSpeaking(); void speak(activity.narration); }} aria-label="Replay directions">🔊</button></div>
+    <QuestionPrompt
+      text={activity.prompt}
+      headingId="lesson-prompt"
+      className="lesson-prompt-row"
+      speakerLabel="Replay directions"
+      onSpeak={() => { stopSpeaking(); void speak(activity.narration); }}
+      between={presentation.kind === "CONTROLLED_TEXT" ? <ControlledTextPassage text={presentation.text} /> : undefined}
+    />
 
     {presentation.kind === "TUTOR_MESSAGE" && <FocusDisplay presentation={presentation} cueIds={cueIds} />}
     {presentation.kind === "CHOICE_BOARD" && <><SoundCueStrip cueIds={cueIds} /><ChoiceBoard choices={presentation.choices} selected={selectedChoice} disabled={Boolean(result) || isBusy} onSelect={setSelectedChoice} /></>}

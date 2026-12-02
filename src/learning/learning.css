@@ -1,55 +1,82 @@
 /*
  * Learning area (/learning/*)
  *
- * A calm, warm "paper and ink" look for the parent-and-student workspace:
- * one spruce accent, neutral surfaces, a quiet serif for headings, and
- * restrained type sizes. Buttons are driven by the --btn-* variables so each
- * variant only has to say what is different about it.
+ * A bright, playful look for a young reader: a sky-to-sunshine background with
+ * soft bubbles, white "sticker" cards with chunky rounded corners, a grape
+ * accent with sunny yellow, sky, mint and pink helpers, and buttons that press
+ * down like toy keys.
+ *
+ * Text stays easy to read: Andika (a font made for early readers, with the
+ * a and g children learn to write) for everything a child reads, and the
+ * rounded Fredoka for headings and buttons. Every text colour meets WCAG AA
+ * contrast on the surface it sits on. Buttons are driven by the --btn-*
+ * variables so each variant only has to say what is different about it.
  *
  * These rules are unlayered, so they win over Tailwind's layered utilities
  * and preflight without needing `!important`.
  */
 
 .learning-app {
-  --l-bg: #f6f3ec;
-  --l-surface: #fffdf9;
-  --l-sunken: #f1ede3;
-  --l-line: #e5dfd1;
-  --l-line-strong: #d3cbb8;
+  --l-bg: #eef6ff;
+  --l-surface: #ffffff;
+  --l-sunken: #f5f2ff;
+  --l-line: #e6e0fa;
+  --l-line-strong: #c9bff0;
 
-  --l-ink: #1f2b29;
-  --l-ink-soft: #44514e;
-  --l-muted: #5f6a67;
+  --l-ink: #22264b;
+  --l-ink-soft: #3f4470;
+  --l-muted: #5d6290;
 
-  --l-accent: #2d5f52;
-  --l-accent-strong: #214a40;
-  --l-accent-soft: #e6f0ea;
-  --l-accent-line: #b7d2c7;
-  --l-warm: #a2492f;
+  --l-accent: #6a3fd8;
+  --l-accent-strong: #5129b8;
+  --l-accent-deep: #3d1d94;
+  --l-accent-soft: #efe9ff;
+  --l-accent-line: #c8b6fb;
+  --l-warm: #b4400b;
+  --l-warm-soft: #ffe8d9;
 
-  --l-caution-bg: #fbf1d9;
-  --l-caution-line: #ead9a8;
-  --l-caution-ink: #5e4510;
-  --l-success-bg: #e8f3ec;
-  --l-success-line: #b4d6c3;
-  --l-success-ink: #1f5a42;
+  --l-sun: #ffd43b;
+  --l-sun-soft: #fff6cc;
+  --l-sun-line: #f5b700;
+  --l-sky: #3ba7ff;
+  --l-sky-soft: #e6f5ff;
+  --l-sky-ink: #0b5c8a;
+  --l-mint: #12b5a6;
+  --l-pink: #ff6fa5;
 
-  --l-radius-sm: 10px;
-  --l-radius: 12px;
-  --l-radius-lg: 16px;
-  --l-shadow: 0 1px 2px rgb(40 35 20 / 6%), 0 6px 20px rgb(40 35 20 / 5%);
+  --l-caution-bg: #fff4d1;
+  --l-caution-line: #f3cf6b;
+  --l-caution-ink: #6b4a00;
+  --l-success-bg: #e3f9ec;
+  --l-success-line: #8fdcb0;
+  --l-success-ink: #136b3d;
 
-  --l-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --l-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --l-radius-sm: 14px;
+  --l-radius: 18px;
+  --l-radius-lg: 26px;
+  --l-shadow: 0 2px 0 rgb(81 41 184 / 8%), 0 10px 28px rgb(61 29 148 / 9%);
+
+  --l-display: "Fredoka Variable", "Fredoka", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --l-read: "Andika", "Century Gothic", ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+  /* Kept so older rules that name these still pick the friendly fonts. */
+  --l-serif: var(--l-display);
+  --l-sans: var(--l-read);
 
   pointer-events: auto;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(12px, 3vw, 28px) clamp(14px, 4vw, 40px) 64px;
-  background: var(--l-bg);
+  /* Soft coloured bubbles stay put while the page scrolls over them. */
+  background:
+    radial-gradient(circle at 6% 10%, rgb(255 212 59 / 38%) 0 70px, transparent 71px),
+    radial-gradient(circle at 94% 6%, rgb(59 167 255 / 24%) 0 110px, transparent 111px),
+    radial-gradient(circle at 90% 92%, rgb(255 111 165 / 18%) 0 130px, transparent 131px),
+    radial-gradient(circle at 4% 86%, rgb(18 181 166 / 20%) 0 90px, transparent 91px),
+    radial-gradient(circle at 50% 100%, rgb(106 63 216 / 8%) 0 220px, transparent 221px),
+    linear-gradient(180deg, #e3f4ff 0%, #f4efff 55%, #fff4e3 100%);
   color: var(--l-ink);
-  font: 400 0.9375rem/1.55 var(--l-sans);
+  font: 400 1.0625rem/1.55 var(--l-read);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -64,20 +91,19 @@
 
 .learning-shell h1 {
   margin: 0 0 8px;
-  color: var(--l-ink);
-  font: 600 clamp(1.625rem, 1.25rem + 1.2vw, 2.125rem) / 1.2 var(--l-serif);
-  letter-spacing: -0.01em;
+  color: var(--l-accent-deep);
+  font: 650 clamp(1.75rem, 1.3rem + 1.4vw, 2.375rem) / 1.15 var(--l-display);
+  letter-spacing: 0;
 }
 .learning-shell h2 {
   margin: 0;
-  color: var(--l-ink);
-  font: 600 1.25rem / 1.3 var(--l-serif);
-  letter-spacing: -0.005em;
+  color: var(--l-accent-deep);
+  font: 600 1.375rem / 1.25 var(--l-display);
 }
 .learning-shell h3 {
   margin: 0;
   color: var(--l-ink);
-  font: 600 1rem / 1.35 var(--l-sans);
+  font: 600 1.0625rem / 1.35 var(--l-display);
 }
 /* :where() keeps this default weaker than any component class. */
 :where(.learning-shell) p { margin: 0 0 12px; }
@@ -92,15 +118,19 @@
 
 .learning-shell .eyebrow,
 .learning-shell .learning-step {
-  margin: 0 0 6px;
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--l-warm-soft);
   color: var(--l-warm);
-  font: 600 0.75rem / 1.3 var(--l-sans);
-  letter-spacing: 0.08em;
+  font: 600 0.8125rem / 1.3 var(--l-display);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .learning-card-note,
 .learning-intro { color: var(--l-muted); }
-.learning-card-note { font-size: 0.875rem; }
+.learning-card-note { font-size: 0.9375rem; }
 
 /* ------------------------------------------------------------------ */
 /* Focus                                                               */
@@ -112,7 +142,7 @@
 .learning-shell input:focus-visible,
 .learning-shell select:focus-visible,
 .learning-shell textarea:focus-visible {
-  outline: 3px solid var(--l-accent);
+  outline: 3px solid var(--l-sky);
   outline-offset: 3px;
 }
 
@@ -128,23 +158,27 @@
   --btn-hover: var(--l-accent-strong);
   --btn-hover-border: var(--l-accent-strong);
 
+  --btn-press: var(--l-accent-deep);
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 10px 18px;
-  border: 1px solid var(--btn-border);
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2px solid var(--btn-border);
   border-radius: var(--l-radius-sm);
   background: var(--btn-bg);
+  /* A solid "ledge" under each button makes it look pressable, like a toy key. */
+  box-shadow: 0 4px 0 var(--btn-press);
   color: var(--btn-fg);
-  font: 600 0.9375rem / 1.25 var(--l-sans);
-  letter-spacing: 0;
+  font: 600 1rem / 1.25 var(--l-display);
+  letter-spacing: 0.01em;
   text-align: center;
   text-decoration: none;
   text-transform: none;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 .learning-shell button.secondary,
 .learning-shell a.secondary {
@@ -153,19 +187,31 @@
   --btn-border: var(--l-line-strong);
   --btn-hover: var(--l-accent-soft);
   --btn-hover-border: var(--l-accent-line);
+  --btn-press: var(--l-line-strong);
 }
 .learning-shell button.selected {
   --btn-bg: var(--l-accent-strong);
-  --btn-border: var(--l-accent-strong);
+  --btn-fg: #fff;
+  --btn-border: var(--l-accent-deep);
+  --btn-hover: var(--l-accent-strong);
+  --btn-hover-border: var(--l-accent-deep);
+  --btn-press: var(--l-accent-deep);
 }
 .learning-shell button:enabled:hover,
 .learning-shell a.secondary:hover {
   border-color: var(--btn-hover-border);
   background: var(--btn-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 var(--btn-press);
 }
-.learning-shell button:enabled:active { transform: translateY(1px); }
+.learning-shell button:enabled:active,
+.learning-shell a.secondary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--btn-press);
+}
 .learning-shell button:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
+  box-shadow: none;
   cursor: not-allowed;
 }
 .learning-shell .actions {
@@ -185,8 +231,11 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: clamp(24px, 4vw, 40px);
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--l-line);
+  padding: 8px 10px;
+  border: 2px solid var(--l-line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 85%);
+  box-shadow: var(--l-shadow);
 }
 .learning-topbar nav {
   display: flex;
@@ -199,17 +248,20 @@
   --btn-border: transparent;
   --btn-hover: var(--l-accent-soft);
   --btn-hover-border: transparent;
-  min-height: 38px;
-  padding: 6px 12px;
-  font-size: 0.875rem;
+  --btn-press: transparent;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
 }
 .learning-shell .learning-home-button {
   --btn-border: var(--l-line-strong);
   --btn-hover-border: var(--l-accent-line);
 }
 .learning-shell .learning-nav-button[aria-current="page"] {
-  --btn-bg: var(--l-accent-soft);
-  --btn-fg: var(--l-accent-strong);
+  --btn-bg: var(--l-accent);
+  --btn-fg: #fff;
+  --btn-hover: var(--l-accent-strong);
 }
 
 /* ------------------------------------------------------------------ */
@@ -220,8 +272,8 @@
 .dash-intro { max-width: 640px; margin-bottom: clamp(20px, 3vw, 32px); }
 .dash-lede {
   margin: 0;
-  color: var(--l-muted);
-  font-size: 1rem;
+  color: var(--l-ink-soft);
+  font-size: 1.125rem;
 }
 
 .dash-grid {
@@ -248,10 +300,21 @@
 .dash-session,
 .adult-tools,
 .learning-card {
-  border: 1px solid var(--l-line);
+  border: 2px solid var(--l-line);
   border-radius: var(--l-radius-lg);
   background: var(--l-surface);
   box-shadow: var(--l-shadow);
+}
+/* A strip of colour across the top of the main cards. */
+.dash-card,
+.dash-session { position: relative; overflow: hidden; }
+.dash-card::before,
+.dash-session::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: linear-gradient(90deg, var(--l-sun), var(--l-pink), var(--l-accent), var(--l-sky), var(--l-mint));
 }
 .dash-card,
 .dash-session { padding: 20px; }
@@ -278,7 +341,8 @@
   --btn-fg: var(--l-ink);
   --btn-border: var(--l-line);
   --btn-hover: #fff;
-  --btn-hover-border: var(--l-line-strong);
+  --btn-hover-border: var(--chip-fg, var(--l-line-strong));
+  --btn-press: var(--chip-bg, var(--l-line));
 
   position: relative;
   display: grid;
@@ -297,7 +361,7 @@
   --btn-hover: var(--l-accent-soft);
   --btn-border: var(--l-accent);
   --btn-hover-border: var(--l-accent);
-  box-shadow: inset 0 0 0 1px var(--l-accent);
+  --btn-press: var(--l-accent);
 }
 .learning-shell .subject-tile[aria-pressed="true"]::after {
   content: "✓";
@@ -313,16 +377,15 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  border-radius: 10px;
-  background: var(--chip-bg, #e6f0ea);
-  color: var(--chip-fg, #2d5f52);
-  font: 700 0.9375rem / 1 var(--l-sans);
+  border-radius: 12px;
+  background: var(--chip-bg, var(--l-accent-soft));
+  color: var(--chip-fg, var(--l-accent-strong));
+  font: 700 1rem / 1 var(--l-display);
+  transform: rotate(-4deg);
 }
 .subject-name {
   display: block;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font: 600 1rem / 1.25 var(--l-display);
 }
 .subject-level {
   display: block;
@@ -332,15 +395,15 @@
   font-weight: 400;
 }
 
-[data-subject="ELA"] { --chip-bg: #f3e3d9; --chip-fg: #8a4a2f; }
-[data-subject="MATH"] { --chip-bg: #dfe9f3; --chip-fg: #2f5a85; }
-[data-subject="SCIENCE"] { --chip-bg: #dcefe6; --chip-fg: #2a6a4d; }
-[data-subject="SOCIAL_STUDIES"] { --chip-bg: #efe4d0; --chip-fg: #7a5a1f; }
-[data-subject="HEALTH"] { --chip-bg: #f5dde0; --chip-fg: #9a3b4a; }
-[data-subject="PHYSICAL_EDUCATION"] { --chip-bg: #dbeaea; --chip-fg: #25686b; }
-[data-subject="FINE_ARTS"] { --chip-bg: #eadff0; --chip-fg: #6a4585; }
-[data-subject="COMPUTER_SCIENCE"] { --chip-bg: #e3e6ee; --chip-fg: #46517a; }
-[data-subject="INFORMATION_LITERACY"] { --chip-bg: #ece8d9; --chip-fg: #66622a; }
+[data-subject="ELA"] { --chip-bg: #ffe3ef; --chip-fg: #a3215c; }
+[data-subject="MATH"] { --chip-bg: #dff1ff; --chip-fg: #0b5c8a; }
+[data-subject="SCIENCE"] { --chip-bg: #dcf8ee; --chip-fg: #12694f; }
+[data-subject="SOCIAL_STUDIES"] { --chip-bg: #fff0c7; --chip-fg: #7a5200; }
+[data-subject="HEALTH"] { --chip-bg: #ffe4de; --chip-fg: #a3341c; }
+[data-subject="PHYSICAL_EDUCATION"] { --chip-bg: #d9f6f4; --chip-fg: #0f6660; }
+[data-subject="FINE_ARTS"] { --chip-bg: #f0e4ff; --chip-fg: #6a2fb0; }
+[data-subject="COMPUTER_SCIENCE"] { --chip-bg: #e4e8ff; --chip-fg: #3742a8; }
+[data-subject="INFORMATION_LITERACY"] { --chip-bg: #f1f6d6; --chip-fg: #556010; }
 
 /* Session panel */
 
@@ -407,12 +470,14 @@
   height: 28px;
   place-items: center;
   border-radius: 50%;
-  background: var(--l-surface);
-  box-shadow: inset 0 0 0 1px var(--l-line-strong);
-  color: var(--l-ink-soft);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  background: var(--unit-bg, var(--l-accent));
+  color: var(--unit-fg, #fff);
+  font: 700 0.875rem / 1 var(--l-display);
 }
+.roadmap-unit:nth-child(5n + 2) { --unit-bg: #0b74b8; }
+.roadmap-unit:nth-child(5n + 3) { --unit-bg: #c2185b; }
+.roadmap-unit:nth-child(5n + 4) { --unit-bg: #0b7366; }
+.roadmap-unit:nth-child(5n + 5) { --unit-bg: var(--l-sun); --unit-fg: var(--l-ink); }
 .unit-title { display: block; font-weight: 600; line-height: 1.3; }
 .unit-focus {
   display: block;
@@ -490,8 +555,8 @@
 .learning-shell textarea {
   min-height: 44px;
   padding: 9px 12px;
-  border: 1px solid var(--l-line-strong);
-  border-radius: 8px;
+  border: 2px solid var(--l-line-strong);
+  border-radius: 12px;
   background: #fff;
   color: var(--l-ink);
   font: 400 0.9375rem / 1.4 var(--l-sans);
@@ -514,7 +579,7 @@
   width: min(100%, 760px);
   margin-inline: auto;
   padding: clamp(20px, 4vw, 36px);
-  border: 1px solid var(--l-line);
+  border: 2px solid var(--l-line);
   border-radius: var(--l-radius-lg);
   background: var(--l-surface);
   box-shadow: var(--l-shadow);
@@ -528,69 +593,161 @@
 
 .learning-shell .feedback {
   margin: 16px 0;
-  padding: 12px 16px;
-  border: 1px solid var(--l-caution-line);
+  padding: 14px 18px;
+  border: 2px solid var(--l-caution-line);
   border-radius: var(--l-radius);
   background: var(--l-caution-bg);
   color: var(--l-caution-ink);
+  font-size: 1.125rem;
 }
 .learning-shell .feedback.correct {
   border-color: var(--l-success-line);
   background: var(--l-success-bg);
   color: var(--l-success-ink);
 }
+.learning-shell .feedback.correct::before { content: "🎉 "; }
 
-.learning-question .prompt {
+/* ------------------------------------------------------------------ */
+/* The prompt: what to read first, a clear gap, then the question      */
+/* ------------------------------------------------------------------ */
+
+.question-block {
+  display: grid;
+  gap: clamp(20px, 3.5vw, 28px);
+  margin-top: 8px;
+}
+/* The text to read: a calm "story card" in sky blue. */
+.question-statement {
+  padding: clamp(16px, 3vw, 22px) clamp(16px, 3vw, 24px);
+  border: 2px solid #bfe3ff;
+  border-left: 8px solid var(--l-sky);
+  border-radius: var(--l-radius);
+  background: var(--l-sky-soft);
+  color: var(--l-ink);
+}
+.question-statement p {
+  margin: 0;
+  font: 400 clamp(1.25rem, 1.05rem + 0.9vw, 1.625rem) / 1.55 var(--l-read);
+  text-wrap: pretty;
+}
+.statement-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--l-sky-ink);
+  font: 600 0.875rem / 1.6 var(--l-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* The question: a sunny yellow bubble with a "?" badge, so it is the first thing the eye finds. */
+.question-callout,
+.learning-question .question-callout.prompt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: clamp(14px, 3vw, 20px) clamp(14px, 3vw, 22px);
+  border: 3px solid var(--l-sun-line);
+  border-radius: var(--l-radius-lg);
+  background: var(--l-sun-soft);
+  box-shadow: 0 5px 0 #f0c300;
+  animation: question-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.question-callout h1,
+.learning-question .question-callout h1,
+.kindergarten-lesson .question-callout h1 {
+  flex: 1;
+  margin: 0;
+  color: var(--l-ink);
+  font: 700 clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem) / 1.25 var(--l-read);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.question-callout-icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--l-accent);
+  box-shadow: 0 3px 0 var(--l-accent-deep);
+  color: #fff;
+  font: 700 1.5rem / 1 var(--l-display);
+  transform: rotate(-8deg);
+}
+@keyframes question-pop {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A plain title row with a replay button, such as a guided lesson plan's title. */
+.learning-question .prompt:not(.question-callout) {
   display: flex;
   align-items: center;
   gap: 14px;
   margin-top: 8px;
 }
-.learning-question .prompt h1 {
-  margin: 0;
-  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
-  line-height: 1.2;
-}
+.learning-question .prompt:not(.question-callout) h1 { margin: 0; }
+
 /* The neon quiz's global .speaker-button forces these with !important. */
 .learning-shell button.speaker-button {
+  --btn-press: var(--l-accent-line);
   flex: none;
-  width: 48px;
-  min-width: 48px;
-  height: 48px;
-  min-height: 48px;
+  width: 52px;
+  min-width: 52px;
+  height: 52px;
+  min-height: 52px;
   padding: 0 !important;
   border-color: var(--l-accent-line) !important;
   border-radius: 50%;
-  background: var(--l-accent-soft) !important;
+  background: #fff !important;
   color: var(--l-accent-strong) !important;
-  font-size: 1.15rem !important;
+  font-size: 1.3rem !important;
   line-height: 1;
 }
 .learning-shell button.speaker-button:enabled:hover,
 .learning-shell button.speaker-button:focus-visible {
   border-color: var(--l-accent) !important;
-  background: #d6e8df !important;
+  background: var(--l-accent-soft) !important;
 }
 .question-instructions {
-  margin: 10px 0 0;
-  color: var(--l-muted);
-  font-size: 1rem;
+  margin: 14px 0 0;
+  color: var(--l-ink-soft);
+  font-size: 1.0625rem;
+  text-align: center;
 }
 .learning-tip {
-  margin: 12px 0 0;
-  padding: 10px 14px;
-  border-left: 3px solid var(--l-accent-line);
+  margin: 14px 0 0;
+  padding: 10px 16px;
+  border: 2px dashed var(--l-accent-line);
+  border-radius: var(--l-radius);
+  background: #fff;
   color: var(--l-ink-soft);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
+.learning-tip summary {
+  color: var(--l-accent-strong);
+  font: 600 1rem / 1.5 var(--l-display);
+  cursor: pointer;
+}
+.learning-tip summary::before { content: "💡 "; }
+.learning-tip p { margin: 8px 0 0; }
 
 .learning-visual {
   min-height: 48px;
-  margin-bottom: 16px;
-  color: #b9801a;
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
-  letter-spacing: 0.1em;
+  padding: 10px 14px;
+  border-radius: var(--l-radius);
+  background: #fff;
+  color: #e8a300;
+  font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+  letter-spacing: 0.12em;
   text-align: center;
+  text-shadow: 0 2px 0 #b97f00;
 }
 .empty-visual {
   display: inline-block;
@@ -614,9 +771,15 @@
 .choice-answer { margin-bottom: 20px; text-align: center; }
 .choice-answer .answer-options button,
 .sequence-answer .answer-options button {
-  min-height: 56px;
+  min-height: 64px;
   padding: 12px 16px;
-  font-size: clamp(1rem, 2.4vw, 1.125rem);
+  font: 700 clamp(1.125rem, 2.6vw, 1.375rem) / 1.25 var(--l-read);
+}
+/* Answer choices are white cards until one is picked. */
+.choice-answer .answer-options button.secondary,
+.sequence-answer .answer-options button.secondary {
+  --btn-fg: var(--l-ink);
+  --btn-border: var(--l-accent-line);
 }
 .learning-shell .microphone-fallback {
   --btn-bg: var(--l-caution-bg);
@@ -651,15 +814,18 @@
 }
 .learning-shell .phoneme-choice-button {
   display: grid;
-  width: 92px;
-  min-height: 92px;
+  width: 96px;
+  min-height: 96px;
   padding: 0;
   place-content: center;
   gap: 2px;
   border-radius: 50%;
 }
+.learning-shell .phoneme-choice-button:nth-child(4n + 2) { --btn-bg: #0b74b8; --btn-border: #0b74b8; --btn-hover: #095f97; --btn-press: #06466f; }
+.learning-shell .phoneme-choice-button:nth-child(4n + 3) { --btn-bg: #c2185b; --btn-border: #c2185b; --btn-hover: #a3134c; --btn-press: #7a0e39; }
+.learning-shell .phoneme-choice-button:nth-child(4n + 4) { --btn-bg: #0b7366; --btn-border: #0b7366; --btn-hover: #095e54; --btn-press: #06453d; }
 .phoneme-choice-button span { font-size: 1.5rem; }
-.phoneme-choice-button strong { font-size: 1.15rem; text-transform: lowercase; }
+.phoneme-choice-button strong { font: 700 1.3rem / 1.1 var(--l-read); text-transform: lowercase; }
 
 /* Adult-scored activities */
 
@@ -812,13 +978,12 @@
   max-width: 760px;
   margin: 0 auto;
   padding: clamp(20px, 4vw, 36px);
-  border: 1px solid var(--l-line);
+  border: 2px solid var(--l-line);
   border-radius: var(--l-radius-lg);
   background: var(--l-surface);
   box-shadow: var(--l-shadow);
 }
 .lesson-progress-row,
-.lesson-prompt-row,
 .lesson-support-row {
   display: flex;
   align-items: center;
@@ -826,22 +991,22 @@
   gap: 16px;
 }
 .lesson-progress-row p,
-.lesson-prompt-row h1,
 .tutor-panel p,
 .lesson-hint,
 .lesson-feedback p { margin: 0; }
 .learning-shell .take-break-button { min-height: 40px; padding-block: 6px; }
 .lesson-progress-track {
   overflow: hidden;
-  height: 8px;
+  height: 14px;
+  border: 2px solid var(--l-line);
   border-radius: 999px;
-  background: var(--l-line);
+  background: #fff;
 }
 .lesson-progress-track > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--l-accent);
+  background: linear-gradient(90deg, var(--l-sun), var(--l-pink), var(--l-accent), var(--l-sky));
   transition: width 250ms ease;
 }
 
@@ -860,10 +1025,12 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
-  background: var(--l-accent);
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--l-accent), #8b5cf6);
+  box-shadow: 0 3px 0 var(--l-accent-deep);
   color: #fff;
-  font: 700 1.2rem / 1 var(--l-sans);
+  font: 700 1.3rem / 1 var(--l-display);
+  transform: rotate(-6deg);
 }
 .tutor-pointing { border-color: var(--l-caution-line); background: var(--l-caution-bg); }
 .tutor-gentle-correction { border-color: #e6c4b6; background: #fbefe9; }
@@ -871,13 +1038,19 @@
 .tutor-celebrating { border-color: var(--l-success-line); background: var(--l-success-bg); }
 
 .lesson-focus-display,
-.controlled-text-reader,
+.controlled-text-passage,
 .sound-cue-review,
 .lesson-feedback {
   padding: 18px;
-  border: 1px solid var(--l-line);
+  border: 2px solid var(--l-line);
   border-radius: var(--l-radius);
   background: var(--l-sunken);
+}
+/* The sentence or passage to read sits on the same sky "story card" as a question's statement. */
+.controlled-text-passage {
+  border-color: #bfe3ff;
+  border-left: 8px solid var(--l-sky);
+  background: var(--l-sky-soft);
 }
 .controlled-text-reader {
   display: grid;
@@ -899,7 +1072,7 @@
 .controlled-sentence {
   margin: 0;
   color: var(--l-ink);
-  font: 600 clamp(1.75rem, 6vw, 3rem) / 1.2 var(--l-sans);
+  font: 700 clamp(1.75rem, 6vw, 3rem) / 1.2 var(--l-read);
   letter-spacing: 0.03em;
   text-align: center;
 }
@@ -917,22 +1090,23 @@
 .word-slots span {
   min-width: 48px;
   padding: 8px 12px;
-  border: 1px solid var(--l-line-strong);
+  border: 2px solid var(--l-line-strong);
   border-radius: var(--l-radius-sm);
   background: #fff;
   text-align: center;
 }
-.word-slots span { font-size: 1.5rem; font-weight: 600; }
+.word-slots span { font: 700 1.75rem / 1.2 var(--l-read); }
 
 .lesson-choice-board { margin: 0; padding: 0; border: 0; }
-.lesson-choice-board legend { margin-bottom: 10px; font-weight: 600; }
+.lesson-choice-board legend { margin-bottom: 10px; color: var(--l-ink-soft); font: 600 1rem / 1.4 var(--l-display); }
 .lesson-choice-board > div {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
 }
 .lesson-choice { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.learning-shell .lesson-choice > button:first-child { min-height: 76px; }
+.learning-shell .lesson-choice > button:first-child { min-height: 80px; font: 700 1.25rem / 1.25 var(--l-read); }
+.learning-shell .lesson-choice > button.secondary:first-child { --btn-fg: var(--l-ink); --btn-border: var(--l-accent-line); }
 /* The replay button beside an answer is an aid, so it stays quieter than the answer itself. */
 .learning-shell .choice-speaker {
   --btn-bg: transparent;
@@ -944,11 +1118,11 @@
   padding-inline: 12px;
   font-size: 1.05rem;
 }
-.lesson-choice-visual { display: block; font-size: 1.75rem; }
+.lesson-choice-visual { display: block; font-size: 2rem; }
 .lesson-choice-label { display: block; margin-top: 4px; }
 .lesson-card-workspace { display: grid; gap: 16px; justify-items: center; }
 .learning-shell .word-audio-button { justify-self: center; }
-.learning-shell .letter-card { min-width: 56px; min-height: 56px; font-size: 1.25rem; }
+.learning-shell .letter-card { min-width: 60px; min-height: 60px; font: 700 1.5rem / 1 var(--l-read); }
 .lesson-support-row {
   flex-wrap: wrap;
   align-items: center;
@@ -973,11 +1147,12 @@
 /* ------------------------------------------------------------------ */
 
 .learning-shell .learning-continue-button {
-  --btn-bg: #f3faf6;
-  --btn-fg: var(--l-accent-strong);
+  --btn-bg: #fff;
+  --btn-fg: var(--l-accent-deep);
   --btn-border: var(--l-accent);
-  --btn-hover: #f3faf6;
+  --btn-hover: #fff;
   --btn-hover-border: var(--l-accent-strong);
+  --btn-press: var(--l-accent);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -989,7 +1164,7 @@
   z-index: -1;
   inset: 0;
   width: 0;
-  background: #a9d3c3;
+  background: linear-gradient(90deg, #ffe58a, #c8b6fb);
   animation: learning-continue-fill 2.2s linear forwards;
 }
 .learning-continue-button > span { position: relative; }
@@ -1076,13 +1251,13 @@
   .subject-tile .subject-icon { width: 32px; height: 32px; font-size: 0.8125rem; }
   .subject-name { font-size: 0.875rem; }
   .learning-shell .subject-tile[aria-pressed="true"]::after { top: 5px; right: 8px; }
-  .learning-question .prompt { align-items: flex-start; }
+  .question-callout { gap: 10px; }
+  .question-callout-icon { width: 36px; height: 36px; font-size: 1.25rem; }
   .classification-item { align-items: flex-start; flex-direction: column; }
   .classification-item > div { width: 100%; }
   .classification-item button { flex: 1; }
   .kindergarten-lesson { padding: 18px 16px; }
-  .lesson-progress-row,
-  .lesson-prompt-row { align-items: flex-start; flex-direction: column; }
+  .lesson-progress-row { align-items: flex-start; flex-direction: column; }
   .lesson-choice-board > div { grid-template-columns: 1fr; }
 }
 
@@ -1090,6 +1265,9 @@
   .learning-shell button,
   .adult-tools summary::after,
   .lesson-progress-track > span { transition: none; }
+  .question-callout { animation: none; }
+  .learning-shell button:enabled:hover,
+  .learning-shell button:enabled:active { transform: none; }
   .learning-confetti { display: none; }
   .learning-continue-button::before { width: 100%; animation: none; }
 }

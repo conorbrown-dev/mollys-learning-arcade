@@ -42,6 +42,20 @@ export type PlacementResult = {
   criticalPrerequisiteGaps?: string[];
   unresolvedSkills?: string[];
   strandPlacements?: Array<{ domain: string; label: string; instructionalGrade: string; status: "ready" | "needsReinforcement" | "unresolved" }>;
+  subject?: "ELA" | "MATH";
+  parentReport?: DiagnosticParentReport;
+};
+export type ParentReportSkill = { standardId: string; grade: string; gradeName: string; area: string; concept: string; correct: number; total: number };
+export type DiagnosticParentReport = {
+  subject: string;
+  suggestedGrade: string;
+  suggestedGradeName: string;
+  summary: string;
+  passingPercent: number;
+  grades: Array<{ grade: string; gradeName: string; correct: number; total: number; percent: number; passed: boolean }>;
+  strengths: ParentReportSkill[];
+  missedSkills: Array<ParentReportSkill & { howToHelp: string | null; isFoundational: boolean; missedQuestions: Array<{ question: string; childAnswer: string; rightAnswer: string }> }>;
+  notYetChecked: ParentReportSkill[];
 };
 export type AnswerResult = { correct: boolean; explanation: string; masteryState: string; complete: boolean; retry?: boolean; placement?: PlacementResult; celebrate?: boolean; evidenceMode?: LessonActivityView["evidenceMode"]; misconception?: string; tutorState?: LessonActivityView["tutor"]["state"]; tutorMessage?: string };
 export type HintResult = { message: string; narration?: string; highestSupport: LessonSupportLevel; evidenceMode: LessonActivityView["evidenceMode"] };
@@ -121,5 +135,5 @@ export const learningApplication = {
   async completeActivity(sessionId: string, instanceId: string): Promise<{ complete: boolean }> { return studentApi<{ complete: boolean }>(`/curriculum/learning/sessions/${sessionId}/activities/${instanceId}/complete`, "POST"); },
   async hint(sessionId: string, instanceId: string, level?: LessonSupportLevel): Promise<HintResult> { return studentApi<HintResult>(`/curriculum/learning/sessions/${sessionId}/activities/${instanceId}/hints`, "POST", level ? { level } : {}); },
   async lessonPlans(): Promise<LessonPlanView[]> { authenticatedStudentId(); return studentApi<LessonPlanView[]>("/curriculum/learning/lesson-plans"); },
-  async progress() { authenticatedStudentId(); return studentApi<{ attempts: Array<{ sessionId: string; primaryStandardId: string; correct: boolean; usedHint: boolean; independent: boolean; purpose: string; submittedAnswer: unknown }>; mastery: Array<{ standardId: string; state: string; nextReviewAt: string | null }>; skillProgress: Array<{ skillId: string; skillName: string; domain: string; state: string }>; latestDiagnosticPlacement: PlacementResult | null; latestAssessmentSessionId: string | null }>("/curriculum/learning/progress"); }
+  async progress() { authenticatedStudentId(); return studentApi<{ attempts: Array<{ sessionId: string; primaryStandardId: string; correct: boolean; usedHint: boolean; independent: boolean; purpose: string; submittedAnswer: unknown }>; mastery: Array<{ standardId: string; state: string; nextReviewAt: string | null }>; skillProgress: Array<{ skillId: string; skillName: string; domain: string; state: string }>; latestDiagnosticPlacement: PlacementResult | null; latestDiagnosticPlacements?: PlacementResult[]; latestAssessmentSessionId: string | null }>("/curriculum/learning/progress"); }
 };

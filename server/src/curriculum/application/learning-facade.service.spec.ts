@@ -105,6 +105,34 @@ describe("LearningFacadeService", () => {
     expect(repository.placements[0]?.learningTargetIds).toEqual(result?.placement?.learningTargetIds);
   });
 
+  it("gives a parent report after a diagnostic and drills the missed skills in the next practice", async () => {
+    const repository = new InMemoryProgressRepository(); const service = new LearningFacadeService(repository, "adult-code");
+    const started = await service.start("missed-math", "diagnostic", 42, undefined, "K", "MATH");
+    let result: Awaited<ReturnType<typeof service.submit>> | undefined;
+    for (let index = 0; index < 40 && !result?.complete; index += 1) {
+      result = await service.submit(started.sessionId, "definitely incorrect");
+      if (!result.complete) await service.next(started.sessionId);
+    }
+    const placement = result!.placement!;
+    expect(result?.complete).toBe(true);
+    expect(placement).toMatchObject({ subject: "MATH", grade: "K" });
+    const report = placement.parentReport!;
+    expect(report.suggestedGradeName).toBe("Kindergarten");
+    expect(report.missedSkills.length).toBeGreaterThan(0);
+    expect(report.missedSkills[0].concept).not.toBe(report.missedSkills[0].standardId);
+    expect(report.missedSkills[0].missedQuestions[0]).toMatchObject({ childAnswer: "definitely incorrect" });
+    expect(report.missedSkills[0].missedQuestions[0].question.length).toBeGreaterThan(0);
+
+    const practice = await service.start("missed-math", "practice", 7, undefined, "1", "MATH");
+    const sessions = (service as unknown as { sessions: Map<string, { templates: Array<{ primaryStandardId: string; grade: string }> }> }).sessions;
+    const practiced = sessions.get(practice.sessionId)!.templates.map((template) => template.primaryStandardId);
+    expect(practiced.length).toBeGreaterThan(0);
+    expect(practiced.every((standardId) => placement.learningTargetIds.includes(standardId))).toBe(true);
+
+    const progress = await service.progressFor("missed-math");
+    expect(progress.latestDiagnosticPlacements.map((item) => item?.subject)).toEqual(["MATH"]);
+  });
+
   it("resumes a diagnostic after a service restart with the same evidence and question", async () => {
     const repository = new InMemoryProgressRepository();
     const firstService = new LearningFacadeService(repository, "adult-code");

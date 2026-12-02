@@ -31,3 +31,19 @@ export function selectNextLearningTemplates(templates: QuestionTemplate[], maste
   const upcomingIds = new Set(upcomingStandards);
   return candidates.filter((template) => upcomingIds.has(template.primaryStandardId));
 }
+
+const gradeRank = (grade: string): number => (grade === "K" ? 0 : Number.parseInt(grade, 10) || 0);
+
+/**
+ * Templates for skills a learner missed on a diagnostic and has not mastered
+ * since. They come before new skills: lower grades first, then course order,
+ * a few standards at a time. Skills above the practice grade wait until the
+ * learner is working at that grade.
+ */
+export function selectRemediationTemplates(templates: QuestionTemplate[], mastery: MasteryRecord[], targetStandardIds: ReadonlySet<string>, practiceGrade: string, standardWindow = NEXT_STANDARD_WINDOW): QuestionTemplate[] {
+  const secured = new Set(mastery.filter((record) => record.state === "mastered" || record.state === "reviewDue").map((record) => record.standardId));
+  const candidates = templates.filter((template) => targetStandardIds.has(template.primaryStandardId) && !secured.has(template.primaryStandardId) && gradeRank(template.grade) <= gradeRank(practiceGrade));
+  const ordered = [...candidates].sort((left, right) => gradeRank(left.grade) - gradeRank(right.grade) || courseOrder(left).localeCompare(courseOrder(right)));
+  const standards = new Set([...new Set(ordered.map((template) => template.primaryStandardId))].slice(0, standardWindow));
+  return ordered.filter((template) => standards.has(template.primaryStandardId));
+}

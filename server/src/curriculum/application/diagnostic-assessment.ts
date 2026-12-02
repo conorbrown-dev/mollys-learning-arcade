@@ -70,6 +70,10 @@ export interface DiagnosticProbe {
   difficultyBand: number;
   correct: boolean;
   independent: boolean;
+  /** What the child saw and answered, kept so the parent report can show missed questions. */
+  question?: string;
+  givenAnswer?: string;
+  correctAnswer?: string;
 }
 
 export interface DiagnosticSkillEvidence {

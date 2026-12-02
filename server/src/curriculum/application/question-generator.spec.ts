@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { evaluateAnswer } from "../domain/answer-evaluator";
-import { generateQuestion } from "./question-generator";
+import { generateQuestion, learningTip } from "./question-generator";
+import { loadK2ContentCatalog } from "../infrastructure/k2-content-catalog";
 import { getCurriculumPaths, loadAndValidateVendoredStandards } from "../infrastructure/vendored-standards.validator";
 import { QuestionValidationError, validateQuestionInstance, validateQuestionTemplate, validateQuestionTemplateBundle } from "../infrastructure/question-template.validator";
 import type { QuestionTemplate } from "../domain/question-template";
@@ -271,6 +272,27 @@ describe("reviewed deterministic question engine", () => {
     }
   });
 
+  it("words every K-2 diagnostic question in plain language with a hint that fits it", async () => {
+    const catalog = await loadK2ContentCatalog();
+    const diagnostic = catalog.templates.filter((template) => template.diagnosticEligible && template.review.status === "reviewed" && !template.generatorKind.endsWith("Adult") && ["K", "1", "2"].includes(template.grade) && ["ela", "math"].includes(template.subject)
+      // passageDetail has no generator yet; it is tracked separately.
+      && template.generatorKind !== "passageDetail");
+    expect(diagnostic.length).toBeGreaterThan(200);
+    const jargon = /\b(irregular|high-frequency|heart words?|vowel teams?|digraphs?|cvc|phonemes?|consonants?|nouns?|pronouns?|adjectives?|adverbs?|conjunctions?|determiners?|prepositions?|prefix(es)?|suffix(es)?|root words?|plurals?|collective|reflexive|attributes?|categor(y|ies)|initial|grade-appropriate|strateg(y|ies)|line plot|reasonable estimate)\b/i;
+    const genericTips = new Set(["Try drawing the objects, using counters, or saying the number sentence slowly before you choose.", "Listen to every word in the question. Look back at the short text or say the sounds slowly before you choose."]);
+    const problems: string[] = [];
+    for (const catalogTemplate of diagnostic) {
+      const template = catalogTemplateToQuestionTemplate(catalogTemplate);
+      if (genericTips.has(learningTip(template))) problems.push(`${template.id}: generic hint`);
+      for (let seed = 0; seed < 30; seed += 1) {
+        const question = generateQuestion(template, `plain-${seed}`);
+        if (jargon.test(question.prompt.text)) problems.push(`${template.id}: jargon in "${question.prompt.text}"`);
+        if (question.prompt.audioText && /\/[a-z]+\/|_{2,}/i.test(question.prompt.audioText)) problems.push(`${template.id}: unspeakable audio "${question.prompt.audioText}"`);
+      }
+    }
+    expect([...new Set(problems)]).toEqual([]);
+  });
+
   it("keeps question wording aligned with the available answers", () => {
     const byId = new Map([...gradeOneMathTemplates, ...gradeOneElaTemplates].map((template) => [template.id, template]));
     const generate = (templateId: string, seed: number) => generateQuestion(catalogTemplateToQuestionTemplate(byId.get(templateId)!), seed);
@@ -288,11 +310,11 @@ describe("reviewed deterministic question engine", () => {
     }
 
     const spellingQuestions = Array.from({ length: 20 }, (_, seed) => generate("1.l.2.d.spelling-patterns", seed));
-    expect(new Set(spellingQuestions.map((question) => question.prompt.text))).toEqual(new Set(["Which word begins with the /sh/ sound?", "Which word begins with the /ch/ sound?", "Which word has the long a sound spelled ai?"]));
+    expect(new Set(spellingQuestions.map((question) => question.prompt.text))).toEqual(new Set(["Which word starts with the sh sound, like in shoe?", "Which word starts with the ch sound, like in cheese?", "Which word spells the long a sound with the letters ai?"]));
     for (const question of spellingQuestions) {
       const labels = (question.interaction.choices as Array<{ label: string }>).map((choice) => choice.label);
       expect(labels).toContain(question.canonicalAnswer);
-      if (question.prompt.text.includes("/sh/")) expect(labels.filter((label) => label.startsWith("sh"))).toEqual(["ship"]);
+      if (question.prompt.text.includes("sh sound")) expect(labels.filter((label) => label.startsWith("sh"))).toEqual(["ship"]);
     }
   });
 

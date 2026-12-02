@@ -67,6 +67,13 @@ export class StudentsService {
     return this.toPublicStudent(updated);
   }
 
+  /** Lets a parent or teacher open timed free play with the same code that changes grade levels. */
+  async verifyAdultCode(studentId: string, verificationCode: string) {
+    await this.findStudent(studentId);
+    if (!process.env.CURRICULUM_PROCTOR_CODE || verificationCode !== process.env.CURRICULUM_PROCTOR_CODE) throw new ForbiddenException("A parent or teacher verification code is required.");
+    return { verified: true };
+  }
+
   async recordQuizAttempt(studentId: string, dto: RecordQuizAttemptDto) {
     await this.findStudent(studentId);
     return this.prisma.quizAttempt.create({ data: { studentId, ...dto } });

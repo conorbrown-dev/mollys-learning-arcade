@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import * as argon2 from "argon2";
 import { StudentsService } from "./students.service";
 
@@ -43,5 +43,21 @@ describe("StudentsService", () => {
     await expect(service.getProgress("student-1")).resolves.toMatchObject({ summary: { completedQuizzes: 2, accuracy: 75, masteredSightWords: 1 } });
     prisma.student.findUnique.mockResolvedValueOnce(null);
     await expect(service.getProgress("missing")).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("opens free play only with the parent or teacher code", async () => {
+    const prisma = createPrisma();
+    prisma.student.findUnique.mockResolvedValue(baseStudent);
+    const service = new StudentsService(prisma, tokens as never);
+    const previous = process.env.CURRICULUM_PROCTOR_CODE;
+    process.env.CURRICULUM_PROCTOR_CODE = "grown-up";
+    try {
+      await expect(service.verifyAdultCode("student-1", "grown-up")).resolves.toEqual({ verified: true });
+      await expect(service.verifyAdultCode("student-1", "guess")).rejects.toBeInstanceOf(ForbiddenException);
+      delete process.env.CURRICULUM_PROCTOR_CODE;
+      await expect(service.verifyAdultCode("student-1", "")).rejects.toBeInstanceOf(ForbiddenException);
+    } finally {
+      if (previous === undefined) delete process.env.CURRICULUM_PROCTOR_CODE; else process.env.CURRICULUM_PROCTOR_CODE = previous;
+    }
   });
 });

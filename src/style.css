@@ -10,6 +10,9 @@ canvas { display: block; touch-action: none; user-select: none; max-width: 100vw
 .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
 .prompt { display: flex; align-items: flex-start; gap: 16px; }.prompt h1 { flex: 1; }
 .speaker-button { flex: 0 0 auto; min-width: 56px; min-height: 56px; padding: 8px !important; background: #1b1430 !important; color: #45f6e5 !important; border-color: #45f6e5 !important; font-size: 1.65rem !important; line-height: 1; }
+/* The game clock floats over a running game while a round or free play is open. */
+.game-clock { position: fixed; top: 12px; left: 50%; z-index: 20; transform: translateX(-50%); padding: 8px 16px; border: 3px solid #22264b; border-radius: 999px; background: #fff6cc; color: #22264b; box-shadow: 4px 4px 0 #22264b; font: 700 1.05rem/1.2 "Trebuchet MS", sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+.game-clock.ending { background: #ffe3ef; color: #7a1240; }
 /* Learning-area (/learning) styles live in src/learning/learning.css. */
 @import "tailwindcss";
 .learning-mode-settings {

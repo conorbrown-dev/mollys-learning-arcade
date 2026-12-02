@@ -60,6 +60,12 @@ export class UpdateSubjectLevelDto {
   verificationCode!: string
 }
 
+export class VerifyAdultCodeDto {
+  @IsString()
+  @IsNotEmpty()
+  verificationCode!: string
+}
+
 export class RecordQuizAttemptDto {
   @IsEnum(CurriculumSubject)
   subject!: CurriculumSubject

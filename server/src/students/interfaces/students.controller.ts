@@ -7,7 +7,8 @@ import {
   LoginStudentDto,
   RecordQuizAttemptDto,
   UpdateAssignmentsDto,
-  UpdateSubjectLevelDto
+  UpdateSubjectLevelDto,
+  VerifyAdultCodeDto
 } from "./dtos";
 
 @Controller()
@@ -43,6 +44,13 @@ export class StudentsController {
   updateSubjectLevel(@CurrentStudent() current: AuthenticatedStudent, @Param("studentId") studentId: string, @Body() dto: UpdateSubjectLevelDto) {
     this.requireOwnStudent(current, studentId);
     return this.students.updateSubjectLevel(studentId, dto);
+  }
+
+  @Post("students/:studentId/free-play")
+  @UseGuards(StudentAuthGuard)
+  verifyFreePlay(@CurrentStudent() current: AuthenticatedStudent, @Param("studentId") studentId: string, @Body() dto: VerifyAdultCodeDto) {
+    this.requireOwnStudent(current, studentId);
+    return this.students.verifyAdultCode(studentId, dto.verificationCode);
   }
 
   @Post("students/:studentId/quiz-attempts")

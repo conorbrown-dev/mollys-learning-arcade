@@ -25,6 +25,7 @@ import { KindergartenLessonActivity } from "./KindergartenLessonActivity";
 import { GuidedLessonPlayer } from "./GuidedLessonPlayer";
 import { QuestionPrompt } from "./QuestionPrompt";
 import { ThemePicker } from "./ThemePicker";
+import { earnRound, updatePass, useGamePass } from "../quiz/gamePass";
 import { useLearningTheme } from "./learningTheme";
 import "@fontsource/andika/400.css";
 import "@fontsource/andika/700.css";
@@ -1082,6 +1083,14 @@ export function LearningApp(): JSX.Element {
   const hasAuthenticatedStudent = Boolean(
     studentSession && !studentSession.demo,
   );
+  const { pass: gamePass } = useGamePass(
+    hasAuthenticatedStudent && student ? student.id : null,
+    false,
+  );
+  // A finished lesson earns one game round.
+  const earnGameRound = () => {
+    if (hasAuthenticatedStudent && student) updatePass(student.id, earnRound);
+  };
   const curriculumSubject = useState<LearningSubject>("ELA");
   const selectedSubject = curriculumSubject[0];
   const setSelectedSubject = curriculumSubject[1];
@@ -1343,6 +1352,7 @@ export function LearningApp(): JSX.Element {
       stopSpeaking();
       const next = await learningApplication.next(session.sessionId);
       if (!next) {
+        earnGameRound();
         navigate("/learning/progress");
         return;
       }
@@ -1408,6 +1418,7 @@ export function LearningApp(): JSX.Element {
         session.activity.instanceId,
       );
       if (completion.complete) {
+        earnGameRound();
         navigate("/learning/progress");
         return;
       }
@@ -1589,6 +1600,22 @@ export function LearningApp(): JSX.Element {
             </button>
           </nav>
         </header>
+        {gamePass.savedRounds > 0 &&
+          (location.pathname === "/learning" ||
+            location.pathname === "/learning/progress") && (
+            <section className="earned-round" role="status">
+              <span className="earned-round-icon" aria-hidden="true">
+                🎮
+              </span>
+              <p>
+                <strong>You earned a game round!</strong>{" "}
+                {gamePass.savedRounds > 1
+                  ? `You have ${gamePass.savedRounds} rounds ready.`
+                  : "Pick a game to play."}
+              </p>
+              <button onClick={() => navigate("/games")}>Choose a game</button>
+            </section>
+          )}
         {location.pathname === "/learning" && (
           <LearningDashboard
             student={student}

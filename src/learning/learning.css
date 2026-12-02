@@ -90,14 +90,19 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(12px, 3vw, 28px) clamp(14px, 4vw, 40px) 64px;
-  /* Soft coloured bubbles stay put while the page scrolls over them. */
+  /* Comic book ink: panel outlines and the hard, unblurred shadow under them. */
+  --l-outline: #22264b;
+  --l-pop: #22264b;
+  --l-title-shadow: #ffd43b;
+  --l-burst-bg: #d92d3a;
+  --l-burst-ink: #ffffff;
+
+  /* The page is a comic splash: Ben-Day halftone dots over sun rays. The
+     background stays put while the page scrolls over it. */
   --l-page-bg:
-    radial-gradient(circle at 6% 10%, rgb(255 212 59 / 38%) 0 70px, transparent 71px),
-    radial-gradient(circle at 94% 6%, rgb(59 167 255 / 24%) 0 110px, transparent 111px),
-    radial-gradient(circle at 90% 92%, rgb(255 111 165 / 18%) 0 130px, transparent 131px),
-    radial-gradient(circle at 4% 86%, rgb(18 181 166 / 20%) 0 90px, transparent 91px),
-    radial-gradient(circle at 50% 100%, rgb(106 63 216 / 8%) 0 220px, transparent 221px),
-    linear-gradient(180deg, #e3f4ff 0%, #f4efff 55%, #fff4e3 100%);
+    radial-gradient(circle, rgb(255 111 165 / 24%) 1.6px, transparent 2.3px) 0 0 / 14px 14px,
+    repeating-conic-gradient(from 0deg at 50% -12%, rgb(255 196 40 / 26%) 0deg 5deg, transparent 5deg 10deg),
+    linear-gradient(180deg, #fff6d8 0%, #ffeccc 60%, #ffe0cf 100%);
   background: var(--l-page-bg);
   color: var(--l-ink);
   font: 400 1.0625rem/1.55 var(--l-read);
@@ -184,14 +189,19 @@
 
   --l-shadow: 0 0 0 1px rgb(143 240 255 / 6%), 0 12px 30px rgb(0 0 0 / 45%);
 
-  /* Two layers of tiny stars, two soft nebulas, and a deep night sky. */
+  --l-outline: #05061a;
+  --l-pop: #7c5cff;
+  --l-title-shadow: #5a3fd6;
+  --l-burst-bg: #ffd84d;
+  --l-burst-ink: #1a1446;
+
+  /* Halftone dots and a few stars over a burst of light rays in a night sky. */
   --l-page-bg:
-    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 90%) 0 1px, transparent 1.6px) 0 0 / 140px 140px,
-    radial-gradient(circle at 70% 80%, rgb(200 230 255 / 75%) 0 1.2px, transparent 2px) 0 0 / 220px 220px,
-    radial-gradient(circle at 45% 55%, rgb(255 240 180 / 70%) 0 0.8px, transparent 1.4px) 30px 60px / 90px 90px,
-    radial-gradient(ellipse at 85% 15%, rgb(124 92 255 / 35%), transparent 45%),
-    radial-gradient(ellipse at 10% 85%, rgb(52 224 194 / 22%), transparent 45%),
-    linear-gradient(180deg, #070b24 0%, #110d38 60%, #1c0f40 100%);
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 85%) 0 1.2px, transparent 1.8px) 0 0 / 160px 160px,
+    radial-gradient(circle at 70% 75%, rgb(255 240 180 / 70%) 0 1.4px, transparent 2px) 0 0 / 230px 230px,
+    radial-gradient(circle, rgb(52 224 194 / 16%) 1.6px, transparent 2.3px) 0 0 / 14px 14px,
+    repeating-conic-gradient(from 0deg at 50% 112%, rgb(124 92 255 / 18%) 0deg 4deg, transparent 4deg 9deg),
+    linear-gradient(180deg, #070b24 0%, #140f3d 60%, #23104a 100%);
 }
 
 /* Fantasy: a rosy storybook sky with gold sparkles, royal pink buttons, a golden question scroll. */
@@ -240,69 +250,86 @@
 
   --l-shadow: 0 2px 0 rgb(108 18 74 / 8%), 0 10px 28px rgb(108 18 74 / 10%);
 
-  /* Gold sparkles over a pink-to-lilac-to-gold sunset. */
+  --l-outline: #2e1a3a;
+  --l-pop: #2e1a3a;
+  --l-title-shadow: #ffcf4a;
+  --l-burst-bg: #b3267d;
+  --l-burst-ink: #ffffff;
+
+  /* Halftone dots over golden rays in a pink-to-lilac storybook sky. */
   --l-page-bg:
-    radial-gradient(circle at 30% 40%, rgb(229 168 30 / 55%) 0 1.4px, transparent 2.2px) 0 0 / 120px 120px,
-    radial-gradient(circle at 75% 70%, rgb(255 255 255 / 90%) 0 1.6px, transparent 2.4px) 0 0 / 170px 170px,
-    radial-gradient(circle at 92% 8%, rgb(255 207 74 / 35%) 0 110px, transparent 111px),
-    radial-gradient(circle at 6% 92%, rgb(155 107 255 / 18%) 0 140px, transparent 141px),
+    radial-gradient(circle, rgb(179 38 125 / 15%) 1.6px, transparent 2.3px) 0 0 / 14px 14px,
+    repeating-conic-gradient(from 0deg at 50% -12%, rgb(255 207 74 / 24%) 0deg 5deg, transparent 5deg 10deg),
     linear-gradient(180deg, #ffe0f0 0%, #efe2ff 55%, #fff1d4 100%);
 }
 
-/* Big emoji in the corners set the scene. They sit behind the cards and never take a click. */
-.learning-app[data-theme]::before,
-.learning-app[data-theme]::after,
-.learning-app[data-theme] .learning-shell::before {
+/* Inked comic art in the corners sets the scene. It sits behind the cards and never takes a click. */
+.learning-app::before,
+.learning-app::after,
+.learning-shell::before {
   position: fixed;
   z-index: 0;
-  line-height: 1;
+  background: no-repeat center / contain;
   pointer-events: none;
-  user-select: none;
 }
-.learning-app[data-theme] .learning-shell::before { z-index: -1; }
-.learning-app[data-theme="galaxy"]::before {
-  content: "🪐";
-  top: 9%;
+.learning-shell::before { z-index: -1; }
+.learning-app::before {
+  content: "";
+  top: 8%;
   right: 3%;
-  font-size: clamp(56px, 9vw, 120px);
-  animation: theme-float 7s ease-in-out infinite;
+  width: clamp(90px, 12vw, 160px);
+  aspect-ratio: 1;
+  background-image: url("./assets/comic/sun.svg");
+  animation: theme-float 8s ease-in-out infinite;
+}
+.learning-app[data-theme="galaxy"]::before {
+  width: clamp(130px, 17vw, 230px);
+  aspect-ratio: 220 / 160;
+  background-image: url("./assets/comic/planet.svg");
 }
 .learning-app[data-theme="galaxy"]::after {
-  content: "🚀";
-  bottom: 5%;
+  content: "";
+  bottom: 4%;
   left: 2%;
-  font-size: clamp(48px, 7vw, 96px);
-  animation: theme-float 5s ease-in-out infinite reverse;
-}
-.learning-app[data-theme="galaxy"] .learning-shell::before {
-  content: "👽";
-  right: 4%;
-  bottom: 6%;
-  font-size: clamp(40px, 5vw, 72px);
-  transform: rotate(10deg);
+  width: clamp(100px, 13vw, 180px);
+  aspect-ratio: 200 / 170;
+  background-image: url("./assets/comic/saucer.svg");
+  animation: theme-float 6s ease-in-out infinite reverse;
 }
 .learning-app[data-theme="fantasy"]::before {
-  content: "🐉";
-  top: 9%;
+  top: 8%;
+  right: auto;
   left: 2%;
-  font-size: clamp(56px, 9vw, 120px);
-  animation: theme-float 6s ease-in-out infinite;
+  width: clamp(140px, 19vw, 260px);
+  aspect-ratio: 300 / 200;
+  background-image: url("./assets/comic/dragon.svg");
+  /* The dragon faces left in the drawing; flip it to fly into the page. */
+  animation-name: theme-float-flipped;
 }
 .learning-app[data-theme="fantasy"]::after {
-  content: "🏰";
+  content: "";
   right: 2%;
-  bottom: 3%;
-  font-size: clamp(64px, 10vw, 136px);
+  bottom: 0;
+  width: clamp(150px, 20vw, 280px);
+  aspect-ratio: 320 / 220;
+  background-image: url("./assets/comic/castle.svg");
 }
 .learning-app[data-theme="fantasy"] .learning-shell::before {
-  content: "👸";
+  content: "";
   left: 3%;
-  bottom: 5%;
-  font-size: clamp(40px, 5vw, 72px);
+  bottom: 4%;
+  width: clamp(64px, 8vw, 110px);
+  aspect-ratio: 140 / 110;
+  background-image: url("./assets/comic/crown.svg");
+  transform: rotate(-12deg);
 }
 @keyframes theme-float {
-  0%, 100% { transform: translateY(0) rotate(-4deg); }
-  50% { transform: translateY(-10px) rotate(4deg); }
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+@keyframes theme-float-flipped {
+  0%, 100% { transform: scaleX(-1) translateY(0) rotate(-3deg); }
+  50% { transform: scaleX(-1) translateY(-10px) rotate(3deg); }
 }
 
 /* Theme picker in the top bar */
@@ -1482,6 +1509,118 @@
 .guided-lesson-exit:focus-visible { outline: 3px solid #ffe39a; outline-offset: 3px; }
 
 /* ------------------------------------------------------------------ */
+/* Comic book finish                                                   */
+/* ------------------------------------------------------------------ */
+/*
+ * Every theme is drawn like a comic page: cards are panels with a bold ink
+ * outline and a hard offset shadow, buttons are inked, the text to read is
+ * a caption box, and the question is a speech bubble with a tail and a
+ * "?" burst.
+ */
+
+.dash-card,
+.dash-session,
+.adult-tools,
+.learning-card,
+.learning-question,
+.learning-empty-state,
+.learning-progress,
+.kindergarten-lesson {
+  border: 3px solid var(--l-outline);
+  border-radius: 12px;
+  box-shadow: 6px 6px 0 var(--l-pop);
+}
+.learning-topbar {
+  border: 3px solid var(--l-outline);
+  box-shadow: 4px 4px 0 var(--l-pop);
+}
+
+.learning-shell h1 { text-shadow: 2px 2px 0 var(--l-title-shadow); }
+
+.learning-shell .eyebrow,
+.learning-shell .learning-step {
+  border: 2px solid var(--l-outline);
+  border-radius: 4px;
+  font-weight: 700;
+  transform: skew(-8deg);
+}
+
+/* Inked buttons: a dark outline and a hard shadow underneath. */
+.learning-shell button,
+.learning-shell a.secondary {
+  --btn-border: var(--l-outline);
+  --btn-hover-border: var(--l-outline);
+  --btn-press: var(--l-outline);
+  border-width: 2.5px;
+}
+.learning-shell button.secondary,
+.learning-shell a.secondary,
+.learning-shell button.selected,
+.choice-answer .answer-options button.secondary,
+.sequence-answer .answer-options button.secondary,
+.learning-shell .lesson-choice > button.secondary:first-child {
+  --btn-border: var(--l-outline);
+  --btn-hover-border: var(--l-outline);
+  --btn-press: var(--l-outline);
+}
+
+/* The text to read is a caption box. */
+.question-statement,
+.controlled-text-passage {
+  border: 3px solid var(--l-outline);
+  border-left: 10px solid var(--l-sky);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--l-outline);
+}
+.statement-label { border: 2px solid var(--l-outline); border-radius: 4px; }
+
+/* The question is a speech bubble with a tail. */
+.question-callout,
+.learning-question .question-callout.prompt {
+  position: relative;
+  margin-bottom: 18px;
+  border: 3px solid var(--l-outline);
+  border-radius: 24px;
+  box-shadow: 5px 5px 0 var(--l-outline), var(--l-callout-glow);
+}
+.question-callout::before,
+.question-callout::after {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-color: transparent;
+}
+.question-callout::before {
+  bottom: -26px;
+  left: 40px;
+  border-width: 26px 26px 0 0;
+  border-top-color: var(--l-outline);
+}
+.question-callout::after {
+  bottom: -18px;
+  left: 44.5px;
+  border-width: 19px 19px 0 0;
+  border-top-color: var(--l-callout-bg);
+}
+.question-callout h1,
+.learning-question .question-callout h1,
+.kindergarten-lesson .question-callout h1 { text-shadow: none; }
+/* The "?" badge is a comic burst. */
+.question-callout-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 0;
+  background: var(--l-burst-bg);
+  box-shadow: none;
+  color: var(--l-burst-ink);
+  clip-path: polygon(50% 0%, 61% 18%, 82% 10%, 79% 32%, 100% 40%, 84% 56%, 96% 76%, 74% 78%, 68% 100%, 50% 86%, 32% 100%, 26% 78%, 4% 76%, 16% 56%, 0% 40%, 21% 32%, 18% 10%, 39% 18%);
+}
+
+.lesson-progress-track { border: 2.5px solid var(--l-outline); }
+
+/* ------------------------------------------------------------------ */
 /* Small screens + reduced motion                                      */
 /* ------------------------------------------------------------------ */
 
@@ -1503,7 +1642,7 @@
   .subject-name { font-size: 0.875rem; }
   .learning-shell .subject-tile[aria-pressed="true"]::after { top: 5px; right: 8px; }
   .question-callout { gap: 10px; }
-  .question-callout-icon { width: 36px; height: 36px; font-size: 1.25rem; }
+  .question-callout-icon { width: 42px; height: 42px; font-size: 1.25rem; }
   .classification-item { align-items: flex-start; flex-direction: column; }
   .classification-item > div { width: 100%; }
   .classification-item button { flex: 1; }
@@ -1511,9 +1650,9 @@
   .lesson-progress-row { align-items: flex-start; flex-direction: column; }
   .lesson-choice-board > div { grid-template-columns: 1fr; }
   .learning-topbar { border-radius: var(--l-radius-lg); }
-  .learning-app[data-theme]::before,
-  .learning-app[data-theme]::after,
-  .learning-app[data-theme] .learning-shell::before { opacity: 0.55; }
+  .learning-app::before,
+  .learning-app::after,
+  .learning-shell::before { opacity: 0.45; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1521,8 +1660,9 @@
   .adult-tools summary::after,
   .lesson-progress-track > span { transition: none; }
   .question-callout { animation: none; }
-  .learning-app[data-theme]::before,
-  .learning-app[data-theme]::after { animation: none; }
+  .learning-app::before,
+  .learning-app::after { animation: none; }
+  .learning-app[data-theme="fantasy"]::before { transform: scaleX(-1); }
   .learning-shell button:enabled:hover,
   .learning-shell button:enabled:active { transform: none; }
   .learning-confetti { display: none; }

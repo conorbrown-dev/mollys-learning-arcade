@@ -1,4 +1,4 @@
-type GradeOneReadingVariant = { question: string; answer: string; choices: string[]; explanation: string };
+type GradeOneReadingVariant = { question: string; answer: string; choices: string[]; explanation: string; spoken?: string };
 
 /** Additional original, short-text prompts for repeated Grade 1 comprehension practice. */
 export const gradeOneReadingVariants: Record<string, GradeOneReadingVariant[]> = {
@@ -6,7 +6,7 @@ export const gradeOneReadingVariants: Record<string, GradeOneReadingVariant[]> =
   "1.RI.2": [{ question: "Read: Apples grow on trees. They can be red, green, or yellow. What is this text mostly about?", answer: "apples", choices: ["apples", "shoes", "clouds"], explanation: "Each detail tells about apples." }],
   "1.RI.3": [{ question: "Read: A caterpillar makes a chrysalis. Later, it becomes a butterfly. What happens after the caterpillar makes a chrysalis?", answer: "It becomes a butterfly.", choices: ["It becomes a butterfly.", "It turns into a fish.", "It builds a nest."], explanation: "The text says the caterpillar later becomes a butterfly." }],
   "1.RI.4": [{ question: "Read: A nocturnal animal is awake at night. What does nocturnal mean?", answer: "awake at night", choices: ["awake at night", "very small", "covered in water"], explanation: "The sentence tells the meaning of nocturnal." }],
-  "1.RI.5": [{ question: "Where would you find the names of the parts in a nonfiction book?", answer: "in the table of contents", choices: ["in the table of contents", "on the back cover", "in a story ending"], explanation: "A table of contents lists the parts of a book." }],
+  "1.RI.5": [{ question: "In a book of facts, where can you find a list of its chapters?", answer: "in the table of contents", choices: ["in the table of contents", "on the back cover", "in a story ending"], explanation: "A table of contents lists the parts of a book." }],
   "1.RI.6": [{ question: "A book says a fox has a bushy tail. A picture shows the fox's orange fur. What information comes from the picture?", answer: "The fox has orange fur.", choices: ["The fox has orange fur.", "The fox has a bushy tail.", "The fox can read."], explanation: "The orange fur is shown in the picture." }],
   "1.RI.7": [{ question: "Read: Ants carry food to their homes. A picture shows ants carrying crumbs. What does the picture help you understand?", answer: "Ants carry food.", choices: ["Ants carry food.", "Ants drive cars.", "Ants sleep in beds."], explanation: "The picture shows the ants carrying crumbs." }],
   "1.RI.8": [{ question: "Read: We should wash our hands because it helps remove germs. Why should we wash our hands?", answer: "It helps remove germs.", choices: ["It helps remove germs.", "It makes hands taller.", "It stops the sun."], explanation: "Removing germs is the reason given in the text." }],

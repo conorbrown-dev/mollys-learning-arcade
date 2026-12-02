@@ -48,6 +48,7 @@ type Progress = {
     state: string;
   }>;
   latestDiagnosticPlacement: PlacementResult | null;
+  latestDiagnosticPlacements?: PlacementResult[];
   latestAssessmentSessionId: string | null;
 };
 type Classification = Record<string, string>;
@@ -254,13 +255,166 @@ function masteryLabel(
   return "Ready for practice";
 }
 
+type LevelControl = {
+  currentLevelFor: (subject: "ELA" | "MATH") => string | undefined;
+  verificationCode: string;
+  setVerificationCode: (code: string) => void;
+  apply: (subject: "ELA" | "MATH", level: LearningLevel) => Promise<void>;
+  isSaving: boolean;
+  savedMessage: string | null;
+};
+
+function levelFromGrade(grade: string): LearningLevel {
+  if (grade === "2" || grade === "GRADE_2") return "GRADE_2";
+  return grade === "1" || grade === "GRADE_1" ? "GRADE_1" : "K";
+}
+
+function SuggestedLevelAction({
+  placement,
+  levelControl,
+}: {
+  placement: PlacementResult;
+  levelControl: LevelControl;
+}): JSX.Element | null {
+  const subject = placement.subject;
+  if (!subject) return null;
+  const suggested = levelFromGrade(placement.grade);
+  const currentLevel = levelControl.currentLevelFor(subject);
+  if (currentLevel && levelFromGrade(currentLevel) === suggested)
+    return (
+      <p className="session-note">
+        {placement.grouping} is already set to{" "}
+        {placementGradeName(placement.grade)}.
+      </p>
+    );
+  return (
+    <div className="level-row mt-3">
+      {!levelControl.verificationCode && (
+        <label>
+          Adult verification code
+          <input
+            value={levelControl.verificationCode}
+            onChange={(event) =>
+              levelControl.setVerificationCode(event.target.value)
+            }
+            inputMode="numeric"
+            type="password"
+            autoComplete="one-time-code"
+          />
+        </label>
+      )}
+      <button
+        disabled={levelControl.isSaving || !levelControl.verificationCode}
+        onClick={() => void levelControl.apply(subject, suggested)}
+      >
+        Set {placement.grouping} to {placementGradeName(placement.grade)}
+      </button>
+      {levelControl.savedMessage && (
+        <p className="session-note">{levelControl.savedMessage}</p>
+      )}
+    </div>
+  );
+}
+
+function ParentReportDetails({
+  report,
+}: {
+  report: NonNullable<PlacementResult["parentReport"]>;
+}): JSX.Element {
+  return (
+    <>
+      <ul className="mt-2 list-disc pl-6">
+        {report.grades.map((grade) => (
+          <li key={grade.grade}>
+            <strong>{grade.gradeName}:</strong> {grade.correct} of{" "}
+            {grade.total} right ({grade.percent}%) ·{" "}
+            {grade.passed ? "passed" : `needs ${report.passingPercent}%`}
+          </li>
+        ))}
+      </ul>
+      <details className="mt-3" open={report.missedSkills.length > 0}>
+        <summary>
+          Concepts to work on one on one ({report.missedSkills.length})
+        </summary>
+        {report.missedSkills.length === 0 ? (
+          <p className="mt-2">
+            No skills were missed on this check. Regular practice will keep
+            building them.
+          </p>
+        ) : (
+          <ol className="mt-2 list-decimal pl-6">
+            {report.missedSkills.map((skill) => (
+              <li key={`${skill.grade}:${skill.standardId}`} className="mb-3">
+                <strong>{skill.concept}</strong>
+                <br />
+                {skill.area} · {skill.gradeName} · {skill.correct} of{" "}
+                {skill.total} right
+                {skill.isFoundational ? " · foundational skill" : ""}
+                {skill.howToHelp && (
+                  <>
+                    <br />
+                    <em>How to help:</em> {skill.howToHelp}
+                  </>
+                )}
+                {skill.missedQuestions.length > 0 && (
+                  <ul className="mt-1 list-disc pl-6">
+                    {skill.missedQuestions.map((missed, index) => (
+                      <li key={index}>
+                        &ldquo;{missed.question}&rdquo; Answered{" "}
+                        <strong>{missed.childAnswer}</strong>; the right answer
+                        is <strong>{missed.rightAnswer}</strong>.
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {report.missedSkills.some((skill) => skill.isFoundational) && (
+          <p className="session-note mt-2">
+            A missed foundational skill does not stop a move up a grade on its
+            own. Practice works on every missed skill before new ones.
+          </p>
+        )}
+      </details>
+      <details className="mt-3">
+        <summary>Strengths ({report.strengths.length})</summary>
+        <ul className="mt-2 list-disc pl-6">
+          {report.strengths.map((skill) => (
+            <li key={`${skill.grade}:${skill.standardId}`}>
+              <strong>{skill.concept}</strong> ({skill.area} ·{" "}
+              {skill.gradeName} · {skill.correct} of {skill.total} right)
+            </li>
+          ))}
+        </ul>
+      </details>
+      {report.notYetChecked.length > 0 && (
+        <details className="mt-3">
+          <summary>Not fully checked yet ({report.notYetChecked.length})</summary>
+          <ul className="mt-2 list-disc pl-6">
+            {report.notYetChecked.map((skill) => (
+              <li key={`${skill.grade}:${skill.standardId}`}>
+                {skill.concept} ({skill.area} · {skill.gradeName})
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
 function PlacementSummary({
   placement,
   title,
+  levelControl,
 }: {
   placement: PlacementResult;
   title: string;
+  levelControl?: LevelControl;
 }): JSX.Element {
+  const report = placement.parentReport;
   return (
     <section className="level-panel my-5 rounded-2xl p-5" aria-live="polite">
       <p className="learning-step text-xs font-black tracking-[.16em]">
@@ -268,9 +422,13 @@ function PlacementSummary({
       </p>
       <h2 className="!mb-2 !mt-1 !text-2xl">{placement.grouping}</h2>
       <p>
-        Recommended starting level:{" "}
+        {report ? "Suggested level" : "Recommended starting level"}:{" "}
         <strong>{placementGradeName(placement.grade)}</strong>
       </p>
+      {report && <p>{report.summary}</p>}
+      {levelControl && (
+        <SuggestedLevelAction placement={placement} levelControl={levelControl} />
+      )}
       {placement.placementConfidence && (
         <p>
           Placement confidence:{" "}
@@ -280,20 +438,26 @@ function PlacementSummary({
             : ""}
         </p>
       )}
-      <p>
-        {placement.learningTargetIds.length > 0
-          ? `${placement.learningTargetIds.length} skill ${placement.learningTargetIds.length === 1 ? "area is" : "areas are"} ready for focused practice.`
-          : "No priority gaps were found in this check. Regular practice will build and confirm mastery."}
-      </p>
-      {placement.learningTargetIds.length > 0 && (
-        <details className="mt-3">
-          <summary>See skills to practice</summary>
-          <ul className="mt-2 list-disc pl-6">
-            {placement.learningTargetIds.map((standardId) => (
-              <li key={standardId}>{standardId}</li>
-            ))}
-          </ul>
-        </details>
+      {report ? (
+        <ParentReportDetails report={report} />
+      ) : (
+        <>
+          <p>
+            {placement.learningTargetIds.length > 0
+              ? `${placement.learningTargetIds.length} skill ${placement.learningTargetIds.length === 1 ? "area is" : "areas are"} ready for focused practice.`
+              : "No priority gaps were found in this check. Regular practice will build and confirm mastery."}
+          </p>
+          {placement.learningTargetIds.length > 0 && (
+            <details className="mt-3">
+              <summary>See skills to practice</summary>
+              <ul className="mt-2 list-disc pl-6">
+                {placement.learningTargetIds.map((standardId) => (
+                  <li key={standardId}>{standardId}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       )}
       {placement.strandPlacements && placement.strandPlacements.length > 0 && (
         <details className="mt-3">
@@ -933,6 +1097,10 @@ export function LearningApp(): JSX.Element {
   const [isLoadingSession, setIsLoadingSession] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [proctorCode, setProctorCode] = useState("");
+  const [isSavingLevel, setIsSavingLevel] = useState(false);
+  const [levelSavedMessage, setLevelSavedMessage] = useState<string | null>(
+    null,
+  );
   const [placementGrade, setPlacementGrade] = useState<LearningLevel>("K");
   const [progress, setProgress] = useState<Progress>({
     attempts: [],
@@ -1299,13 +1467,18 @@ export function LearningApp(): JSX.Element {
       );
     }
   };
-  const updatePlacement = async () => {
+  const saveSubjectLevel = async (
+    subject: LearningSubject,
+    level: LearningLevel,
+  ) => {
     if (!studentSession || studentSession.demo) return;
     try {
       setError(null);
+      setIsSavingLevel(true);
+      setLevelSavedMessage(null);
       const updated = await learningApplication.updateSubjectLevel(
-        selectedSubject,
-        placementGrade,
+        subject,
+        level,
         proctorCode,
       );
       const next = {
@@ -1319,14 +1492,32 @@ export function LearningApp(): JSX.Element {
       };
       saveStudentSession(next);
       setStudentSession(next);
+      setLevelSavedMessage(
+        `${SUBJECT_DETAILS[subject].label} is now set to ${placementGradeName(level)}.`,
+      );
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
           : "Unable to update this subject level.",
       );
+    } finally {
+      setIsSavingLevel(false);
     }
   };
+  const updatePlacement = () =>
+    saveSubjectLevel(selectedSubject, placementGrade);
+  const levelControl: LevelControl | undefined = hasAuthenticatedStudent
+    ? {
+        currentLevelFor: (subject) =>
+          student?.curriculumLevels?.[subject] ?? student?.grade,
+        verificationCode: proctorCode,
+        setVerificationCode: setProctorCode,
+        apply: saveSubjectLevel,
+        isSaving: isSavingLevel,
+        savedMessage: levelSavedMessage,
+      }
+    : undefined;
 
   if (!hasAuthenticatedStudent)
     return (
@@ -1764,6 +1955,7 @@ export function LearningApp(): JSX.Element {
                 {result.placement && (
                   <PlacementSummary
                     placement={result.placement}
+                    levelControl={levelControl}
                     title={
                       location.pathname === "/learning/placement"
                         ? "Placement complete"
@@ -1822,12 +2014,19 @@ export function LearningApp(): JSX.Element {
                 </div>
               </section>
             )}
-            {progress.latestDiagnosticPlacement && (
+            {(progress.latestDiagnosticPlacements?.length
+              ? progress.latestDiagnosticPlacements
+              : progress.latestDiagnosticPlacement
+                ? [progress.latestDiagnosticPlacement]
+                : []
+            ).map((placement) => (
               <PlacementSummary
-                placement={progress.latestDiagnosticPlacement}
+                key={`${placement.subject ?? ""}:${placement.grouping}`}
+                placement={placement}
+                levelControl={levelControl}
                 title="Latest diagnostic"
               />
-            )}
+            ))}
             {latestDiagnosticProgress.length > 0 && (
               <section aria-labelledby="diagnostic-skills-heading">
                 <h2 id="diagnostic-skills-heading">Latest diagnostic skills</h2>

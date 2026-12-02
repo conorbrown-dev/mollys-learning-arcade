@@ -105,6 +105,23 @@ describe("Grade 1 ELA in-app lessons", () => {
     expect(selection.activity.narration.trim().length).toBeGreaterThan(0);
   });
 
+  it("practices a skill missed on the diagnostic before new skills", async () => {
+    const repository = new InMemoryProgressRepository();
+    const engine = new LessonActivityEngine(gradeOneElaCatalog, repository, () => NOW);
+    const usual = await engine.select("usual-learner", [], 1);
+    const missed = await engine.select("missed-learner", [], 1, new Set(["1.RI.5"]));
+    expect(usual.skill.id).not.toBe("ela.g1.ri.5.text-features");
+    expect(missed.skill.id).toBe("ela.g1.ri.5.text-features");
+    expect(missed.selectionReason).toContain("learning check");
+  });
+
+  it("starts with the unmet prerequisite of a missed skill", async () => {
+    const repository = new InMemoryProgressRepository();
+    const engine = new LessonActivityEngine(gradeOneElaCatalog, repository, () => NOW);
+    const selection = await engine.select("missed-learner", [], 1, new Set(["1.RI.6"]));
+    expect(selection.skill.id).toBe("ela.g1.ri.5.text-features");
+  });
+
   it("records lesson evidence against the tested standard identifier", () => {
     const skill = lessonCatalogSkill("ela.g1.rf.3.a.digraphs");
     const primary = skill.standardMappings.find((mapping) => mapping.relationship === "PRIMARY");

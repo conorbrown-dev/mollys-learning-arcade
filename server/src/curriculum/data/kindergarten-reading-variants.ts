@@ -1,4 +1,4 @@
-type KindergartenReadingVariant = { question: string; answer: string; choices: string[]; explanation: string };
+type KindergartenReadingVariant = { question: string; answer: string; choices: string[]; explanation: string; spoken?: string };
 
 /** Additional original, orally readable prompts for repeated Kindergarten comprehension practice. */
 export const kindergartenReadingVariants: Record<string, KindergartenReadingVariant[]> = {
@@ -16,7 +16,7 @@ export const kindergartenReadingVariants: Record<string, KindergartenReadingVari
   "K.RL.3": [{ question: "Read: Mia and her dad made a snowman outside. Where does the story happen?", answer: "outside", choices: ["outside", "in a spaceship", "at the beach"], explanation: "The snowman is made outside." }],
   "K.RL.4": [{ question: "Read: “Oh no!” said Pip when the balloon popped. How does Pip feel?", answer: "upset", choices: ["upset", "happy", "sleepy"], explanation: "Oh no shows that Pip feels upset." }],
   "K.RL.5": [{ question: "Which book would tell a make-believe story about a talking cat?", answer: "a storybook", choices: ["a storybook", "a bus schedule", "a grocery list"], explanation: "A storybook can tell a make-believe story." }],
-  "K.RL.6": [{ question: "Who makes the words in a storybook?", answer: "the author", choices: ["the author", "the chair", "the reader's shoe"], explanation: "The author writes the words in a book." }],
+  "K.RL.6": [{ question: "Who writes the words in a storybook?", answer: "the author", choices: ["the author", "the illustrator", "the reader"], explanation: "The author writes the words. The illustrator draws the pictures." }],
   "K.RL.7": [{ question: "Read: Leo wears boots. A picture shows puddles and rain. What does the picture help show?", answer: "It is rainy.", choices: ["It is rainy.", "It is bedtime.", "It is very hot."], explanation: "The puddles and rain show rainy weather." }],
   "K.RL.9": [{ question: "In one story, a cat naps. In another, a dog naps. How are they alike?", answer: "Both animals nap.", choices: ["Both animals nap.", "Both animals swim.", "Both animals fly."], explanation: "Each animal naps in its story." }]
 };

@@ -63,11 +63,20 @@ describe("diagnostic assessment", () => {
     expect(state.probes).toHaveLength(8);
   });
 
-  it("records a critical foundational gap even when every unrelated domain is strong", () => {
-    const { report } = simulate((_grade, domain) => domain !== "RF");
-    expect(report).toMatchObject({ instructionalGrade: "K", placementConfidence: "HIGH", totalItems: 8 });
+  it("moves up at 75% correct and still records a missed foundational skill for practice", () => {
+    const { state, report } = simulate((grade, domain) => grade !== "K" || domain !== "RF");
+    expect(state.gradeResults[0]).toMatchObject({ grade: "K", isMastered: true, accuracy: 0.75 });
     expect(report.criticalPrerequisiteGaps).toEqual(["K.RF.1"]);
     expect(report.demonstratedStrengths).toEqual(expect.arrayContaining(["K.L.1", "K.RI.1", "K.RL.1"]));
+  });
+
+  it("keeps a child at a grade when they get fewer than 75% of its questions right", () => {
+    const mixed = [true, false, true, true];
+    // Kindergarten: language 0 of 2, reading foundations 2 of 2, both reading strands 3 of 4.
+    // Three of the four strands look secure, but only 8 of 12 answers (67%) are right.
+    const { state, report } = simulate((grade, domain, attempt) => grade !== "K" ? false : domain === "L" ? false : domain === "RF" ? true : mixed[attempt]);
+    expect(state.gradeResults.find((result) => result.grade === "K")).toMatchObject({ isMastered: false, accuracy: 8 / 12 });
+    expect(report.instructionalGrade).toBe("K");
   });
 
   it("asks additional probes for inconsistent evidence instead of classifying after two", () => {
@@ -122,8 +131,8 @@ describe("diagnostic starting at the enrolled grade", () => {
 describe("diagnostic learner simulation harness", () => {
   it.each([
     { name: "A: consistently strong", profile: (() => true) as LearnerProfile, grade: "2", items: 24, criticalGaps: 0 },
-    { name: "B: strong comprehension with weak phonics", profile: ((_grade: string, domain: string) => domain !== "RF") as LearnerProfile, grade: "K", items: 8, criticalGaps: 1 },
-    { name: "C: mixed Kindergarten and Grade 1", profile: ((grade: string, domain: string) => grade === "K" || domain !== "RF") as LearnerProfile, grade: "1", items: 16, criticalGaps: 1 },
+    { name: "B: strong comprehension with weak phonics (75% each grade, phonics flagged)", profile: ((_grade: string, domain: string) => domain !== "RF") as LearnerProfile, grade: "2", items: 24, criticalGaps: 3 },
+    { name: "C: mixed Kindergarten and Grade 1", profile: ((grade: string, domain: string) => grade === "K" || domain === "L") as LearnerProfile, grade: "1", items: 16, criticalGaps: 1 },
     { name: "D: Grade 2 capable starting at Kindergarten", profile: (() => true) as LearnerProfile, grade: "2", items: 24, criticalGaps: 0 },
     { name: "E: alternating guesses", profile: ((_grade: string, _domain: string, attempt: number) => attempt % 2 === 0) as LearnerProfile, grade: "K", items: 16, criticalGaps: 1 }
   ])("produces a transparent result for $name", ({ profile, grade, items, criticalGaps }) => {

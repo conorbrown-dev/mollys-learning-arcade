@@ -8,11 +8,14 @@ import { PrismaProgressRepository } from "../infrastructure/prisma-progress.repo
 import { catalogTemplateToQuestionTemplate } from "../infrastructure/k2-review-packet";
 import { loadK2ContentCatalog, validateK2ContentCatalog } from "../infrastructure/k2-content-catalog";
 import { loadProductionLessonPlans } from "../infrastructure/lesson-plan-catalog";
-import { selectNextLearningTemplates } from "./curriculum-sequence";
+import { selectNextLearningTemplates, selectRemediationTemplates } from "./curriculum-sequence";
+import { buildDiagnosticParentReport, describeAnswer, type DiagnosticParentReport } from "./diagnostic-parent-report";
+import { loadLearningStandards } from "../infrastructure/learning-standards";
 import {
   advanceDiagnostic,
   buildDiagnosticReport,
   createDiagnosticBlueprint,
+  defaultDiagnosticPolicy,
   evidenceForSkill,
   markDiagnosticSkillUnavailable,
   recordDiagnosticProbe,
@@ -23,7 +26,7 @@ import {
 } from "./diagnostic-assessment";
 import { diagnosticQuestionFingerprint } from "./diagnostic-question-fingerprint";
 import { ProgressService } from "./progress-service";
-import { generateQuestion } from "./question-generator";
+import { generateQuestion, learningTip } from "./question-generator";
 import { LessonActivityEngine, activityByCheckpoint, activityView, evaluateLessonActivity, type LessonActivityCheckpoint } from "./lesson-activity-engine";
 import { LESSON_CATALOGS, KINDERGARTEN_ELA_CATALOG_ID, lessonCatalogById, lessonCatalogFor, lessonCatalogSkill } from "../infrastructure/lesson-catalogs";
 import type { LessonCatalog } from "../domain/lesson-catalog";
@@ -109,18 +112,23 @@ export class LearningFacadeService {
     if ((purpose === "proctored" || purpose === "adultScored" || purpose === "placement") && (!this.proctorCode || submittedProctorCode !== this.proctorCode)) throw new ForbiddenException("A parent or teacher verification code is required to start a proctored assessment.");
     if (isAdaptiveAssessment(purpose) && subject !== "ELA" && subject !== "MATH") throw new ForbiddenException("Choose Reading & Language or Math before starting a diagnostic or placement check.");
     const lessonCatalog = purpose === "practice" ? this.practiceLessonCatalog(grade, subject) : undefined;
-    if (lessonCatalog) return this.startLessonSession(learnerId, seed, lessonCatalog);
     await validateK2ContentCatalog();
     const allTemplates = (await loadK2ContentCatalog()).templates.map(catalogTemplateToQuestionTemplate);
     const subjectFilter = catalogSubject(subject);
     const approved = allTemplates.filter((template) => template.review.status === "reviewed" && (!subjectFilter || template.subject === subjectFilter));
+    // Skills missed on a diagnostic come before new ones. In-app lessons drill
+    // missed skills at their own grade; missed skills from an earlier grade, and
+    // grades without lessons, are drilled with question practice first.
+    const remediation = purpose === "practice" ? await this.remediationTemplatesFor(learnerId, approved, grade) : [];
+    const remediationBeforeLessons = lessonCatalog ? remediation.filter((template) => template.grade !== grade) : remediation;
+    if (lessonCatalog && remediationBeforeLessons.length === 0) return this.startLessonSession(learnerId, seed, lessonCatalog);
     const templates = approved.filter((template) => template.grade === grade && (purpose === "adultScored" ? template.generator.kind.endsWith("Adult") : !template.generator.kind.endsWith("Adult")));
     const diagnosticTemplates = isAdaptiveAssessment(purpose) ? approved.filter((template) => template.diagnosticEligible && !template.generator.kind.endsWith("Adult")) : [];
     const availableTemplates = isAdaptiveAssessment(purpose) ? diagnosticTemplates : templates;
     if (!availableTemplates.length) throw new Error(`No approved ${subject ?? ""} Grade ${grade === "K" ? "Kindergarten" : grade} content is available.`);
     await this.progress.markDue(learnerId);
     const mastery = await this.repository.listMastery(learnerId);
-    const activeTemplates = isAdaptiveAssessment(purpose) ? availableTemplates : purpose === "practice" ? selectNextLearningTemplates(templates, mastery) : purpose === "adultScored" ? selectNextLearningTemplates(templates, mastery, 1) : templates;
+    const activeTemplates = isAdaptiveAssessment(purpose) ? availableTemplates : purpose === "practice" ? (remediationBeforeLessons.length > 0 ? remediationBeforeLessons : selectNextLearningTemplates(templates, mastery)) : purpose === "adultScored" ? selectNextLearningTemplates(templates, mastery, 1) : templates;
     if (!activeTemplates.length) throw new Error("All skills are mastered for now. Return when a scheduled review is due.");
     const diagnostic = isAdaptiveAssessment(purpose) ? startDiagnostic(createDiagnosticBlueprint(activeTemplates, subject as "ELA" | "MATH", subjectName(subject), seed), grade) : undefined;
     const selected = diagnostic ? this.requireDiagnosticTemplate(diagnostic, activeTemplates) : activeTemplates[seedAt(seed, 0) % activeTemplates.length];
@@ -142,7 +150,7 @@ export class LearningFacadeService {
   private async startLessonSession(learnerId: string, seed: number, catalog: LessonCatalog) {
     if (catalog.id === KINDERGARTEN_ELA_CATALOG_ID && !this.kindergartenElaAudioReady) throw new ForbiddenException("The Kindergarten reading slice is awaiting qualified phoneme-audio review.");
     await catalog.validate();
-    const selection = await this.engineFor(catalog.id).select(learnerId, [], seedAt(seed, 0));
+    const selection = await this.engineFor(catalog.id).select(learnerId, [], seedAt(seed, 0), await this.openLearningTargets(learnerId));
     const instanceId = randomUUID();
     const lesson: LessonActivityCheckpoint = {
       catalogId: catalog.id,
@@ -215,7 +223,8 @@ export class LearningFacadeService {
       session.diagnostic = recordDiagnosticProbe(session.diagnostic, {
         standardId: attempt.primaryStandardId, grade: session.grade, domain: currentSkill.domain, templateId: attempt.templateId,
         questionInstanceId: attempt.questionInstanceId, difficultyBand: session.templates.find((template) => template.id === attempt.templateId)?.difficulty.band ?? 1,
-        correct: evaluation.correct, independent: attempt.independent
+        correct: evaluation.correct, independent: attempt.independent,
+        question: session.instance.prompt.text, givenAnswer: describeAnswer(answer), correctAnswer: describeAnswer(session.instance.canonicalAnswer)
       });
       session.diagnostic = advanceDiagnostic(session.diagnostic);
       if (session.diagnostic.isComplete) await this.completeDiagnostic(session);
@@ -389,7 +398,7 @@ export class LearningFacadeService {
     }
     session.position += 1;
     const recentActivityIds = session.lesson.recentActivityIds;
-    const selection = await this.engineFor(session.lesson.catalogId).select(session.learnerId, recentActivityIds, seedAt(session.seed, session.position));
+    const selection = await this.engineFor(session.lesson.catalogId).select(session.learnerId, recentActivityIds, seedAt(session.seed, session.position), await this.openLearningTargets(session.learnerId));
     const instanceId = randomUUID();
     session.lesson = {
       catalogId: catalog.id,
@@ -409,7 +418,13 @@ export class LearningFacadeService {
   async progressFor(learnerId: string) {
     const [attempts, mastery, placements, skillProgress] = await Promise.all([this.repository.listAttempts(learnerId), this.repository.listMastery(learnerId), this.repository.listDiagnosticPlacements(learnerId), this.repository.listSkillProgress(learnerId)]);
     const latestAssessment = attempts.filter((attempt) => attempt.purpose === "diagnostic" || attempt.purpose === "placement").sort((left, right) => right.attemptedAt.getTime() - left.attemptedAt.getTime())[0];
-    return { attempts, mastery, skillProgress: skillProgress.map((record) => ({ ...record, skillName: lessonCatalogSkill(record.skillId).name, domain: lessonCatalogSkill(record.skillId).domain })), latestDiagnosticPlacement: placements[0] ? this.placementView(placements[0]) : null, latestAssessmentSessionId: latestAssessment?.sessionId ?? null };
+    // Newest diagnostic for each subject, so a parent sees one report per subject.
+    const latestPlacements: DiagnosticPlacement[] = [];
+    for (const placement of [...placements].sort((left, right) => right.completedAt.getTime() - left.completedAt.getTime())) {
+      const subject = (placement.report as { subject?: string }).subject ?? placement.grouping;
+      if (!latestPlacements.some((item) => ((item.report as { subject?: string }).subject ?? item.grouping) === subject)) latestPlacements.push(placement);
+    }
+    return { attempts, mastery, skillProgress: skillProgress.map((record) => ({ ...record, skillName: lessonCatalogSkill(record.skillId).name, domain: lessonCatalogSkill(record.skillId).domain })), latestDiagnosticPlacement: latestPlacements[0] ? this.placementView(latestPlacements[0]) : null, latestDiagnosticPlacements: latestPlacements.map((placement) => this.placementView(placement)!), latestAssessmentSessionId: latestAssessment?.sessionId ?? null };
   }
 
   async lessonPlans() { return loadProductionLessonPlans(); }
@@ -446,14 +461,47 @@ export class LearningFacadeService {
   private async completeDiagnostic(session: StoredSession): Promise<void> {
     const report = buildDiagnosticReport(session.diagnostic!);
     const learningTargetIds = [...new Set([...report.needsReinforcement, ...report.criticalPrerequisiteGaps, ...report.unresolvedSkills])];
+    const standards = new Map((await loadLearningStandards()).map((standard) => [standard.officialId, standard]));
+    const parentReport = buildDiagnosticParentReport(report, session.diagnostic!.probes, {
+      conceptFor: (standardId) => standards.get(standardId)?.statement ?? null,
+      howToHelpFor: (standardId) => {
+        const template = session.templates.find((item) => item.primaryStandardId === standardId);
+        return template ? learningTip(template) : null;
+      },
+      passingPercent: Math.round(defaultDiagnosticPolicy.gradeMasteryThreshold * 100)
+    });
     const placement: DiagnosticPlacement = {
       learnerId: session.learnerId, grouping: report.grouping, grade: report.instructionalGrade, learningTargetIds,
-      report: report as unknown as Record<string, unknown>, completedAt: new Date()
+      report: { ...report, parentReport } as unknown as Record<string, unknown>, completedAt: new Date()
     };
-    await Promise.all(learningTargetIds.map((standardId) => this.repository.saveLearningTarget({ learnerId: session.learnerId, standardId, active: true })));
+    // Skills shown as secure on this check stop being practice targets; missed ones become targets.
+    const secured = report.demonstratedStrengths.filter((standardId) => !learningTargetIds.includes(standardId));
+    await Promise.all([
+      ...learningTargetIds.map((standardId) => this.repository.saveLearningTarget({ learnerId: session.learnerId, standardId, active: true })),
+      ...secured.map((standardId) => this.repository.saveLearningTarget({ learnerId: session.learnerId, standardId, active: false }))
+    ]);
     await this.repository.saveDiagnosticPlacement(placement);
     session.assessmentResult = placement;
     session.status = "completed";
+  }
+
+  /** Skills missed on a diagnostic that the learner has not mastered since. */
+  private async openLearningTargets(learnerId: string): Promise<Set<string>> {
+    const [targets, mastery, skillProgress] = await Promise.all([this.repository.listLearningTargets(learnerId), this.repository.listMastery(learnerId), this.repository.listSkillProgress(learnerId)]);
+    const secured = new Set(mastery.filter((record) => record.state === "mastered" || record.state === "reviewDue").map((record) => record.standardId));
+    for (const record of skillProgress) {
+      if (record.state !== "MASTERED" && record.state !== "REVIEW_DUE") continue;
+      try { for (const standardId of catalogStandardsForSkill(record.skillId)) secured.add(standardId); } catch { /* A retired lesson skill secures nothing. */ }
+    }
+    return new Set(targets.filter((target) => target.active && !secured.has(target.standardId)).map((target) => target.standardId));
+  }
+
+  private async remediationTemplatesFor(learnerId: string, approved: QuestionTemplate[], grade: string): Promise<QuestionTemplate[]> {
+    const targets = await this.openLearningTargets(learnerId);
+    if (targets.size === 0) return [];
+    await this.progress.markDue(learnerId);
+    const practiceable = approved.filter((template) => !template.generator.kind.endsWith("Adult"));
+    return selectRemediationTemplates(practiceable, await this.repository.listMastery(learnerId), targets, grade);
   }
 
   private async requireSession(id: string): Promise<StoredSession> {
@@ -503,7 +551,7 @@ export class LearningFacadeService {
 
   private placementView(placement: DiagnosticPlacement | undefined) {
     if (!placement) return undefined;
-    const report = placement.report as unknown as DiagnosticReport;
+    const report = placement.report as unknown as DiagnosticReport & { parentReport?: DiagnosticParentReport };
     return { ...report, grouping: placement.grouping, grade: placement.grade, learningTargetIds: placement.learningTargetIds };
   }
 

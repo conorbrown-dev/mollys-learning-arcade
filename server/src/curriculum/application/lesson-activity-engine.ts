@@ -67,10 +67,30 @@ function nextPurpose(catalog: LessonCatalog, evidence: readonly SkillEvidenceEve
   return "MASTERY_CHECK";
 }
 
-function readySkills(catalog: LessonCatalog, progress: readonly SkillProgressRecord[]): ElaSkillDefinition[] {
+/**
+ * Skills a learner missed on a diagnostic, plus every unmastered skill they
+ * build on, so practice can reach the missed skill by its prerequisites.
+ */
+function remediationSkillIds(catalog: LessonCatalog, progress: readonly SkillProgressRecord[], priorityStandardIds: ReadonlySet<string>): Set<string> {
+  if (priorityStandardIds.size === 0) return new Set();
   const states = new Map(progress.map((record) => [record.skillId, record.state]));
+  const byId = new Map(catalog.skills.map((skill) => [skill.id, skill]));
+  const pending = catalog.skills.filter((skill) => states.get(skill.id) !== "MASTERED" && skill.standardMappings.some((mapping) => priorityStandardIds.has(mapping.standardId))).map((skill) => skill.id);
+  const found = new Set<string>();
+  while (pending.length > 0) {
+    const id = pending.pop()!;
+    if (found.has(id) || states.get(id) === "MASTERED") continue;
+    found.add(id);
+    pending.push(...(byId.get(id)?.prerequisiteSkillIds ?? []));
+  }
+  return found;
+}
+
+function readySkills(catalog: LessonCatalog, progress: readonly SkillProgressRecord[], remediation: ReadonlySet<string> = new Set()): ElaSkillDefinition[] {
+  const states = new Map(progress.map((record) => [record.skillId, record.state]));
+  const remediationRank = (skill: ElaSkillDefinition) => (remediation.has(skill.id) ? 0 : 1);
   return catalog.skills.filter((skill) => states.get(skill.id) !== "MASTERED" && skill.prerequisiteSkillIds.every((prerequisiteId) => states.get(prerequisiteId) === "MASTERED"))
-    .sort((left, right) => importanceRank[left.importance] - importanceRank[right.importance] || left.sequenceRank - right.sequenceRank || left.id.localeCompare(right.id));
+    .sort((left, right) => remediationRank(left) - remediationRank(right) || importanceRank[left.importance] - importanceRank[right.importance] || left.sequenceRank - right.sequenceRank || left.id.localeCompare(right.id));
 }
 
 function deterministicIndex(seed: number, key: string, length: number): number {
@@ -85,8 +105,10 @@ export function selectLessonActivity(
   evidence: readonly SkillEvidenceEvent[],
   recentActivityIds: readonly string[],
   seed: number,
+  priorityStandardIds: ReadonlySet<string> = new Set(),
 ): ActivitySelection {
-  const ready = readySkills(catalog, progress);
+  const remediation = remediationSkillIds(catalog, progress, priorityStandardIds);
+  const ready = readySkills(catalog, progress, remediation);
   const skill = ready[0];
   if (!skill) throw new Error(catalog.completionMessage);
   const skillEvidence = evidence.filter((event) => event.primarySkillId === skill.id);
@@ -99,7 +121,9 @@ export function selectLessonActivity(
   const isRemediation = purpose === "GUIDED_PRACTICE" && successfulCount(skillEvidence, "GUIDED_PRACTICE") >= catalog.masteryPolicy.guidedSuccessfulExamples;
   const selectionReason = isRemediation
     ? `${skill.name}: two recent independent responses need a short guided review.`
-    : `${skill.name}: prerequisites are mastered and ${purpose.toLowerCase().split("_").join(" ")} is the next unfinished phase.`;
+    : remediation.has(skill.id)
+      ? `${skill.name}: practicing a skill missed on the learning check before new skills.`
+      : `${skill.name}: prerequisites are mastered and ${purpose.toLowerCase().split("_").join(" ")} is the next unfinished phase.`;
   return { activity, skill, selectionReason };
 }
 
@@ -190,9 +214,9 @@ export class LessonActivityEngine {
     return this.catalog.id;
   }
 
-  async select(learnerId: string, recentActivityIds: readonly string[], seed: number): Promise<ActivitySelection> {
+  async select(learnerId: string, recentActivityIds: readonly string[], seed: number, priorityStandardIds: ReadonlySet<string> = new Set()): Promise<ActivitySelection> {
     const [progress, evidence] = await Promise.all([this.repository.listSkillProgress(learnerId), this.repository.listSkillEvidence(learnerId)]);
-    return selectLessonActivity(this.catalog, progress, evidence, recentActivityIds, seed);
+    return selectLessonActivity(this.catalog, progress, evidence, recentActivityIds, seed, priorityStandardIds);
   }
 
   async record(

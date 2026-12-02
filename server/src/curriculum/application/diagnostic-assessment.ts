@@ -23,6 +23,8 @@ export const defaultDiagnosticPolicy: DiagnosticPolicy = {
   domainMasteryThreshold: 0.5,
   // A critical domain is a gate, but one unlucky standard must not sink a placement.
   criticalDomainMasteryThreshold: 0.5,
+  // A child moves past a grade by answering at least 75% of that grade's questions
+  // correctly (a C or better). Skills they missed become practice targets.
   gradeMasteryThreshold: 0.75,
   maximumItemsPerGrade: 30
 };
@@ -104,6 +106,8 @@ export interface DiagnosticGradeResult {
   isCovered: boolean;
   isMastered: boolean;
   coverage: number;
+  /** Share of this grade's questions answered correctly, from 0 to 1. */
+  accuracy: number;
   confidence: PlacementConfidence;
   domains: DiagnosticDomainResult[];
   unresolvedSkillIds: string[];
@@ -279,16 +283,20 @@ export function evaluateCurrentGrade(state: DiagnosticState): DiagnosticGradeRes
       evidence
     };
   });
-  const totalWeight = domains.reduce((sum, _domain, index) => sum + grade.domains[index].weight, 0);
-  const masteredWeight = domains.reduce((sum, domain, index) => sum + (domain.isMastered ? grade.domains[index].weight : 0), 0);
   const isCovered = domains.every((domain) => domain.isCovered);
   const unresolvedSkillIds = domains.flatMap((domain) => domain.evidence.filter((item) => item.status === "UNASSESSED" || item.status === "INSUFFICIENT_EVIDENCE").map((item) => item.standardId));
   const criticalGapIds = domains.filter((domain) => domain.isCritical && !domain.isMastered).flatMap((domain) => domain.evidence.filter((item) => !isMastery(item.status)).map((item) => item.standardId));
   const coverage = domains.reduce((sum, domain) => sum + domain.coverage, 0) / domains.length;
-  const hasCriticalGap = domains.some((domain) => domain.isCritical && !domain.isMastered);
-  const isMastered = isCovered && unresolvedSkillIds.length === 0 && !hasCriticalGap && masteredWeight / totalWeight >= grade.masteryThreshold;
+  const gradeEvidence = domains.flatMap((domain) => domain.evidence);
+  const attemptCount = gradeEvidence.reduce((sum, item) => sum + item.attemptCount, 0);
+  const correctCount = gradeEvidence.reduce((sum, item) => sum + item.correctCount, 0);
+  const accuracy = attemptCount === 0 ? 0 : correctCount / attemptCount;
+  // The grade gate is the share of questions answered correctly. Missed skills,
+  // including critical ones, are reported as gaps and become practice targets
+  // instead of holding the child back on their own.
+  const isMastered = isCovered && unresolvedSkillIds.length === 0 && accuracy >= grade.masteryThreshold;
   const confidence: PlacementConfidence = !isCovered ? "LOW" : unresolvedSkillIds.length > 0 ? "MODERATE" : "HIGH";
-  return { grade: grade.grade, isCovered, isMastered, coverage, confidence, domains, unresolvedSkillIds, criticalGapIds };
+  return { grade: grade.grade, isCovered, isMastered, coverage, accuracy, confidence, domains, unresolvedSkillIds, criticalGapIds };
 }
 
 export function advanceDiagnostic(state: DiagnosticState): DiagnosticState {

@@ -1509,6 +1509,121 @@
 .guided-lesson-exit:focus-visible { outline: 3px solid #ffe39a; outline-offset: 3px; }
 
 /* ------------------------------------------------------------------ */
+/* Arcade menus: home, games and student sign in share the themes      */
+/* ------------------------------------------------------------------ */
+
+.arcade-brand {
+  padding: 0 10px;
+  color: var(--l-heading);
+  font: 650 1.0625rem / 1.2 var(--l-display);
+}
+.arcade-panel {
+  width: min(100%, 880px);
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 36px);
+}
+.arcade-panel > .learning-intro { font-size: 1.125rem; }
+.arcade-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.arcade-grid-main {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  max-width: 680px;
+}
+.arcade-tile[data-tone="cyan"] { --tone: var(--l-sky); --chip-bg: #dff1ff; }
+.arcade-tile[data-tone="purple"] { --tone: var(--l-accent); --chip-bg: #f0e4ff; }
+.arcade-tile[data-tone="yellow"] { --tone: var(--l-sun); --chip-bg: #fff0c7; }
+.arcade-tile[data-tone="pink"] { --tone: var(--l-pink); --chip-bg: #ffe3ef; }
+.learning-shell .arcade-tile {
+  --btn-bg: var(--l-surface);
+  --btn-fg: var(--l-ink);
+  --btn-hover: var(--l-surface);
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  min-height: 150px;
+  padding: 26px 18px 18px;
+  overflow: hidden;
+  border-radius: var(--l-radius);
+  font-weight: 400;
+  text-align: left;
+}
+/* A strip of the tile's colour across the top, like a comic panel's banner. */
+.arcade-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+  background: var(--tone);
+  border-bottom: 2.5px solid var(--l-outline);
+}
+.arcade-grid-main .arcade-tile { min-height: 200px; }
+.arcade-tile-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  margin-bottom: 4px;
+  border: 2.5px solid var(--l-outline);
+  border-radius: 14px;
+  background: var(--chip-bg);
+  font-size: 1.75rem;
+  line-height: 1;
+  transform: rotate(-4deg);
+}
+.arcade-tile-title {
+  color: var(--l-heading);
+  font: 650 1.25rem / 1.2 var(--l-display);
+}
+.arcade-tile-text {
+  color: var(--l-muted);
+  font: 400 0.9375rem / 1.4 var(--l-read);
+}
+
+.arcade-signin { width: min(100%, 640px); }
+.arcade-fields {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+.arcade-fields label {
+  max-width: 360px;
+  font-size: 0.9375rem;
+}
+.arcade-fields input,
+.arcade-fields select { font-size: 1.125rem; }
+.arcade-subjects {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.arcade-subjects legend {
+  margin-bottom: 8px;
+  color: var(--l-ink);
+  font: 600 0.9375rem / 1.3 var(--l-display);
+}
+.arcade-subject-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.arcade-error {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 2px solid var(--l-error-line);
+  border-radius: 12px;
+  background: var(--l-error-bg);
+  color: var(--l-error-ink);
+  font-weight: 600;
+}
+.arcade-hint { margin: 16px 0 0; }
+
+/* ------------------------------------------------------------------ */
 /* Comic book finish                                                   */
 /* ------------------------------------------------------------------ */
 /*

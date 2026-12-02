@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-/** The looks a learner can pick for the /learning pages. */
+/** The looks a learner can pick for the arcade: home, games, sign in and the /learning pages. */
 export const LEARNING_THEMES = [
   { id: "sunshine", label: "Sunshine", icon: "☀️" },
   { id: "galaxy", label: "Galaxy", icon: "🚀" },
@@ -11,6 +11,7 @@ export type LearningThemeId = (typeof LEARNING_THEMES)[number]["id"];
 
 export const DEFAULT_LEARNING_THEME: LearningThemeId = "sunshine";
 const STORAGE_KEY = "learning-theme";
+const CHANGE_EVENT = "learning-theme:change";
 
 export function isLearningTheme(value: unknown): value is LearningThemeId {
   return LEARNING_THEMES.some((theme) => theme.id === value);
@@ -40,9 +41,20 @@ export function saveLearningTheme(
 /** The current theme and a setter that also remembers the choice on this device. */
 export function useLearningTheme(): [LearningThemeId, (theme: LearningThemeId) => void] {
   const [theme, setTheme] = useState<LearningThemeId>(() => loadLearningTheme());
+  // Every page that shows a theme follows a change made on any other page.
+  useEffect(() => {
+    const follow = () => setTheme(loadLearningTheme());
+    window.addEventListener(CHANGE_EVENT, follow);
+    window.addEventListener("storage", follow);
+    return () => {
+      window.removeEventListener(CHANGE_EVENT, follow);
+      window.removeEventListener("storage", follow);
+    };
+  }, []);
   const choose = useCallback((next: LearningThemeId) => {
     setTheme(next);
     saveLearningTheme(next);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
   return [theme, choose];
 }

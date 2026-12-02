@@ -1,20 +1,3 @@
-import { commonCoreQuizzes, type CurriculumQuiz, type CurriculumSubject } from "../game/data/commonCoreQuizzes";
-import type { StudentSession } from "../game/utils/studentSession";
-
-/** Chooses only material the signed-in learner has been assigned. */
-export function chooseQuiz(session: StudentSession, subject?: CurriculumSubject, random = Math.random): CurriculumQuiz {
-  const available = session.demo
-    ? commonCoreQuizzes
-    : commonCoreQuizzes.filter((quiz) => quiz.grade === session.student.grade && session.student.subjects.includes(quiz.subject));
-  const matchingSubject = subject ? available.filter((quiz) => quiz.subject === subject) : available;
-  return matchingSubject[Math.floor(random() * matchingSubject.length)] ?? commonCoreQuizzes[0];
-}
-
-export function isCorrectAnswer(response: string, answers: string[]): boolean {
-  const normalizedResponse = normalizeAnswer(response);
-  return answers.some((answer) => normalizeAnswer(answer) === normalizedResponse);
-}
-
 export function normalizeAnswer(value: string): string {
   const numberWords: Record<string, string> = {
     zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",

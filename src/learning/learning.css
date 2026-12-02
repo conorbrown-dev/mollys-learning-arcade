@@ -32,6 +32,9 @@
   --l-accent-deep: #3d1d94;
   --l-accent-soft: #efe9ff;
   --l-accent-line: #c8b6fb;
+  --l-accent-2: #8b5cf6;
+  --l-on-accent: #ffffff;
+  --l-heading: var(--l-accent-deep);
   --l-warm: #b4400b;
   --l-warm-soft: #ffe8d9;
 
@@ -41,15 +44,35 @@
   --l-sky: #3ba7ff;
   --l-sky-soft: #e6f5ff;
   --l-sky-ink: #0b5c8a;
+  --l-sky-line: #bfe3ff;
   --l-mint: #12b5a6;
   --l-pink: #ff6fa5;
+
+  /* The question bubble. */
+  --l-callout-bg: var(--l-sun-soft);
+  --l-callout-line: var(--l-sun-line);
+  --l-callout-press: #f0c300;
+  --l-callout-glow: 0 0 0 transparent;
+  --l-callout-ink: var(--l-ink);
+
+  --l-visual-ink: #e8a300;
+  --l-visual-shadow: #b97f00;
+  --l-topbar-bg: rgb(255 255 255 / 85%);
+  --l-continue-fg: var(--l-accent-deep);
+  --l-fill-a: #ffe58a;
+  --l-fill-b: #c8b6fb;
 
   --l-caution-bg: #fff4d1;
   --l-caution-line: #f3cf6b;
   --l-caution-ink: #6b4a00;
+  --l-caution-hover: #f5e4b6;
+  --l-caution-hover-line: #d9bf74;
   --l-success-bg: #e3f9ec;
   --l-success-line: #8fdcb0;
   --l-success-ink: #136b3d;
+  --l-error-bg: #fbefe9;
+  --l-error-line: #e6c4b6;
+  --l-error-ink: #7a321f;
 
   --l-radius-sm: 14px;
   --l-radius: 18px;
@@ -68,21 +91,248 @@
   overscroll-behavior: contain;
   padding: clamp(12px, 3vw, 28px) clamp(14px, 4vw, 40px) 64px;
   /* Soft coloured bubbles stay put while the page scrolls over them. */
-  background:
+  --l-page-bg:
     radial-gradient(circle at 6% 10%, rgb(255 212 59 / 38%) 0 70px, transparent 71px),
     radial-gradient(circle at 94% 6%, rgb(59 167 255 / 24%) 0 110px, transparent 111px),
     radial-gradient(circle at 90% 92%, rgb(255 111 165 / 18%) 0 130px, transparent 131px),
     radial-gradient(circle at 4% 86%, rgb(18 181 166 / 20%) 0 90px, transparent 91px),
     radial-gradient(circle at 50% 100%, rgb(106 63 216 / 8%) 0 220px, transparent 221px),
     linear-gradient(180deg, #e3f4ff 0%, #f4efff 55%, #fff4e3 100%);
+  background: var(--l-page-bg);
   color: var(--l-ink);
   font: 400 1.0625rem/1.55 var(--l-read);
   -webkit-font-smoothing: antialiased;
 }
 
 .learning-shell {
+  position: relative;
+  z-index: 1;
   width: min(100%, 1080px);
   margin: 0 auto;
+}
+
+/* ------------------------------------------------------------------ */
+/* Themes                                                              */
+/* ------------------------------------------------------------------ */
+/*
+ * The sunshine look above is the default. A theme only swaps the --l-*
+ * colours and the page background, and adds a few big emoji in the
+ * corners, so every screen keeps the same layout and the same clear
+ * question bubble. Every text colour is checked for WCAG AA contrast on
+ * the surface it sits on in each theme.
+ */
+
+/* Galaxy: a starry night sky, glowing alien-green buttons, a star-bright question. */
+.learning-app[data-theme="galaxy"] {
+  color-scheme: dark;
+
+  --l-bg: #0b1030;
+  --l-surface: #161c48;
+  --l-sunken: #1f2760;
+  --l-line: #2e3a7c;
+  --l-line-strong: #4b58a8;
+
+  --l-ink: #f2f4ff;
+  --l-ink-soft: #cdd3f7;
+  --l-muted: #a8b0e4;
+  --l-heading: #8ff0ff;
+
+  --l-accent: #34e0c2;
+  --l-accent-strong: #22c4a8;
+  --l-accent-deep: #0e8a76;
+  --l-accent-soft: #163c52;
+  --l-accent-line: #2a9c8f;
+  --l-accent-2: #7c5cff;
+  --l-on-accent: #0a1030;
+  --l-warm: #ffc48f;
+  --l-warm-soft: #3b2552;
+
+  --l-sun: #ffd84d;
+  --l-sun-soft: #fff4b8;
+  --l-sun-line: #ffd84d;
+  --l-sky: #59b8ff;
+  --l-sky-soft: #14305e;
+  --l-sky-ink: #a6dbff;
+  --l-sky-line: #2c5c9c;
+  --l-mint: #34e0c2;
+  --l-pink: #ff7ac0;
+
+  --l-callout-bg: #fff4b8;
+  --l-callout-line: #ffd84d;
+  --l-callout-press: #b8920a;
+  --l-callout-glow: 0 0 28px rgb(255 216 77 / 40%);
+  --l-callout-ink: #1a1446;
+
+  --l-visual-ink: #ffd84d;
+  --l-visual-shadow: #8a6a00;
+  --l-topbar-bg: rgb(22 28 72 / 88%);
+  --l-continue-fg: #f2f4ff;
+  --l-fill-a: #1d6470;
+  --l-fill-b: #4a3aa6;
+
+  --l-caution-bg: #3a3212;
+  --l-caution-line: #a58a2b;
+  --l-caution-ink: #ffe28f;
+  --l-caution-hover: #4a4018;
+  --l-caution-hover-line: #c4a43a;
+  --l-success-bg: #103a2e;
+  --l-success-line: #2f9d72;
+  --l-success-ink: #a3f2c9;
+  --l-error-bg: #3d1f2a;
+  --l-error-line: #a2566a;
+  --l-error-ink: #ffb9c2;
+
+  --l-shadow: 0 0 0 1px rgb(143 240 255 / 6%), 0 12px 30px rgb(0 0 0 / 45%);
+
+  /* Two layers of tiny stars, two soft nebulas, and a deep night sky. */
+  --l-page-bg:
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 90%) 0 1px, transparent 1.6px) 0 0 / 140px 140px,
+    radial-gradient(circle at 70% 80%, rgb(200 230 255 / 75%) 0 1.2px, transparent 2px) 0 0 / 220px 220px,
+    radial-gradient(circle at 45% 55%, rgb(255 240 180 / 70%) 0 0.8px, transparent 1.4px) 30px 60px / 90px 90px,
+    radial-gradient(ellipse at 85% 15%, rgb(124 92 255 / 35%), transparent 45%),
+    radial-gradient(ellipse at 10% 85%, rgb(52 224 194 / 22%), transparent 45%),
+    linear-gradient(180deg, #070b24 0%, #110d38 60%, #1c0f40 100%);
+}
+
+/* Fantasy: a rosy storybook sky with gold sparkles, royal pink buttons, a golden question scroll. */
+.learning-app[data-theme="fantasy"] {
+  --l-bg: #fbe3f1;
+  --l-surface: #fffaf2;
+  --l-sunken: #fbf0fa;
+  --l-line: #f1dcec;
+  --l-line-strong: #ddb8d6;
+
+  --l-ink: #2e1a3a;
+  --l-ink-soft: #4f3360;
+  --l-muted: #6f5080;
+  --l-heading: #7a1f6e;
+
+  --l-accent: #b3267d;
+  --l-accent-strong: #921c65;
+  --l-accent-deep: #6c124a;
+  --l-accent-soft: #ffe6f3;
+  --l-accent-line: #f0aacd;
+  --l-accent-2: #e0559f;
+  --l-on-accent: #ffffff;
+  --l-warm: #8a5300;
+  --l-warm-soft: #fff0c4;
+
+  --l-sun: #ffcf4a;
+  --l-sun-soft: #fff4cf;
+  --l-sun-line: #e5a81e;
+  --l-sky: #9b6bff;
+  --l-sky-soft: #f3ecff;
+  --l-sky-ink: #5b2fb5;
+  --l-sky-line: #dccbff;
+  --l-mint: #3cc9a0;
+  --l-pink: #ff7ab8;
+
+  --l-callout-bg: #fff3cc;
+  --l-callout-line: #e5a81e;
+  --l-callout-press: #c48a10;
+  --l-callout-ink: #2e1a3a;
+
+  --l-visual-ink: #d4920a;
+  --l-visual-shadow: #8f5f00;
+  --l-topbar-bg: rgb(255 250 242 / 88%);
+  --l-fill-a: #ffd9ec;
+  --l-fill-b: #ffe9a6;
+
+  --l-shadow: 0 2px 0 rgb(108 18 74 / 8%), 0 10px 28px rgb(108 18 74 / 10%);
+
+  /* Gold sparkles over a pink-to-lilac-to-gold sunset. */
+  --l-page-bg:
+    radial-gradient(circle at 30% 40%, rgb(229 168 30 / 55%) 0 1.4px, transparent 2.2px) 0 0 / 120px 120px,
+    radial-gradient(circle at 75% 70%, rgb(255 255 255 / 90%) 0 1.6px, transparent 2.4px) 0 0 / 170px 170px,
+    radial-gradient(circle at 92% 8%, rgb(255 207 74 / 35%) 0 110px, transparent 111px),
+    radial-gradient(circle at 6% 92%, rgb(155 107 255 / 18%) 0 140px, transparent 141px),
+    linear-gradient(180deg, #ffe0f0 0%, #efe2ff 55%, #fff1d4 100%);
+}
+
+/* Big emoji in the corners set the scene. They sit behind the cards and never take a click. */
+.learning-app[data-theme]::before,
+.learning-app[data-theme]::after,
+.learning-app[data-theme] .learning-shell::before {
+  position: fixed;
+  z-index: 0;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+.learning-app[data-theme] .learning-shell::before { z-index: -1; }
+.learning-app[data-theme="galaxy"]::before {
+  content: "🪐";
+  top: 9%;
+  right: 3%;
+  font-size: clamp(56px, 9vw, 120px);
+  animation: theme-float 7s ease-in-out infinite;
+}
+.learning-app[data-theme="galaxy"]::after {
+  content: "🚀";
+  bottom: 5%;
+  left: 2%;
+  font-size: clamp(48px, 7vw, 96px);
+  animation: theme-float 5s ease-in-out infinite reverse;
+}
+.learning-app[data-theme="galaxy"] .learning-shell::before {
+  content: "👽";
+  right: 4%;
+  bottom: 6%;
+  font-size: clamp(40px, 5vw, 72px);
+  transform: rotate(10deg);
+}
+.learning-app[data-theme="fantasy"]::before {
+  content: "🐉";
+  top: 9%;
+  left: 2%;
+  font-size: clamp(56px, 9vw, 120px);
+  animation: theme-float 6s ease-in-out infinite;
+}
+.learning-app[data-theme="fantasy"]::after {
+  content: "🏰";
+  right: 2%;
+  bottom: 3%;
+  font-size: clamp(64px, 10vw, 136px);
+}
+.learning-app[data-theme="fantasy"] .learning-shell::before {
+  content: "👸";
+  left: 3%;
+  bottom: 5%;
+  font-size: clamp(40px, 5vw, 72px);
+}
+@keyframes theme-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-10px) rotate(4deg); }
+}
+
+/* Theme picker in the top bar */
+
+.theme-picker {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--l-sunken);
+}
+.learning-shell .theme-choice {
+  --btn-bg: transparent;
+  --btn-fg: var(--l-ink);
+  --btn-border: transparent;
+  --btn-hover: var(--l-accent-soft);
+  --btn-hover-border: transparent;
+  --btn-press: transparent;
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.25rem;
+}
+.learning-shell .theme-choice[aria-pressed="true"] {
+  --btn-bg: var(--l-surface);
+  --btn-border: var(--l-accent);
+  --btn-hover: var(--l-surface);
+  --btn-hover-border: var(--l-accent);
 }
 
 /* ------------------------------------------------------------------ */
@@ -91,13 +341,13 @@
 
 .learning-shell h1 {
   margin: 0 0 8px;
-  color: var(--l-accent-deep);
+  color: var(--l-heading);
   font: 650 clamp(1.75rem, 1.3rem + 1.4vw, 2.375rem) / 1.15 var(--l-display);
   letter-spacing: 0;
 }
 .learning-shell h2 {
   margin: 0;
-  color: var(--l-accent-deep);
+  color: var(--l-heading);
   font: 600 1.375rem / 1.25 var(--l-display);
 }
 .learning-shell h3 {
@@ -153,7 +403,7 @@
 .learning-shell button,
 .learning-shell a.secondary {
   --btn-bg: var(--l-accent);
-  --btn-fg: #fff;
+  --btn-fg: var(--l-on-accent);
   --btn-border: var(--l-accent);
   --btn-hover: var(--l-accent-strong);
   --btn-hover-border: var(--l-accent-strong);
@@ -191,7 +441,7 @@
 }
 .learning-shell button.selected {
   --btn-bg: var(--l-accent-strong);
-  --btn-fg: #fff;
+  --btn-fg: var(--l-on-accent);
   --btn-border: var(--l-accent-deep);
   --btn-hover: var(--l-accent-strong);
   --btn-hover-border: var(--l-accent-deep);
@@ -227,6 +477,7 @@
 
 .learning-topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -234,7 +485,7 @@
   padding: 8px 10px;
   border: 2px solid var(--l-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 85%);
+  background: var(--l-topbar-bg);
   box-shadow: var(--l-shadow);
 }
 .learning-topbar nav {
@@ -260,7 +511,7 @@
 }
 .learning-shell .learning-nav-button[aria-current="page"] {
   --btn-bg: var(--l-accent);
-  --btn-fg: #fff;
+  --btn-fg: var(--l-on-accent);
   --btn-hover: var(--l-accent-strong);
 }
 
@@ -340,7 +591,7 @@
   --btn-bg: var(--l-surface);
   --btn-fg: var(--l-ink);
   --btn-border: var(--l-line);
-  --btn-hover: #fff;
+  --btn-hover: var(--l-surface);
   --btn-hover-border: var(--chip-fg, var(--l-line-strong));
   --btn-press: var(--chip-bg, var(--l-line));
 
@@ -471,13 +722,13 @@
   place-items: center;
   border-radius: 50%;
   background: var(--unit-bg, var(--l-accent));
-  color: var(--unit-fg, #fff);
+  color: var(--unit-fg, var(--l-on-accent));
   font: 700 0.875rem / 1 var(--l-display);
 }
-.roadmap-unit:nth-child(5n + 2) { --unit-bg: #0b74b8; }
-.roadmap-unit:nth-child(5n + 3) { --unit-bg: #c2185b; }
-.roadmap-unit:nth-child(5n + 4) { --unit-bg: #0b7366; }
-.roadmap-unit:nth-child(5n + 5) { --unit-bg: var(--l-sun); --unit-fg: var(--l-ink); }
+.roadmap-unit:nth-child(5n + 2) { --unit-bg: #0b74b8; --unit-fg: #fff; }
+.roadmap-unit:nth-child(5n + 3) { --unit-bg: #c2185b; --unit-fg: #fff; }
+.roadmap-unit:nth-child(5n + 4) { --unit-bg: #0b7366; --unit-fg: #fff; }
+.roadmap-unit:nth-child(5n + 5) { --unit-bg: var(--l-sun); --unit-fg: #22264b; }
 .unit-title { display: block; font-weight: 600; line-height: 1.3; }
 .unit-focus {
   display: block;
@@ -557,7 +808,7 @@
   padding: 9px 12px;
   border: 2px solid var(--l-line-strong);
   border-radius: 12px;
-  background: #fff;
+  background: var(--l-surface);
   color: var(--l-ink);
   font: 400 0.9375rem / 1.4 var(--l-sans);
 }
@@ -619,7 +870,7 @@
 /* The text to read: a calm "story card" in sky blue. */
 .question-statement {
   padding: clamp(16px, 3vw, 22px) clamp(16px, 3vw, 24px);
-  border: 2px solid #bfe3ff;
+  border: 2px solid var(--l-sky-line);
   border-left: 8px solid var(--l-sky);
   border-radius: var(--l-radius);
   background: var(--l-sky-soft);
@@ -637,7 +888,7 @@
   margin-bottom: 8px;
   padding: 2px 12px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--l-surface);
   color: var(--l-sky-ink);
   font: 600 0.875rem / 1.6 var(--l-display);
   letter-spacing: 0.04em;
@@ -651,10 +902,10 @@
   gap: 14px;
   margin: 0;
   padding: clamp(14px, 3vw, 20px) clamp(14px, 3vw, 22px);
-  border: 3px solid var(--l-sun-line);
+  border: 3px solid var(--l-callout-line);
   border-radius: var(--l-radius-lg);
-  background: var(--l-sun-soft);
-  box-shadow: 0 5px 0 #f0c300;
+  background: var(--l-callout-bg);
+  box-shadow: 0 5px 0 var(--l-callout-press), var(--l-callout-glow);
   animation: question-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .question-callout h1,
@@ -662,7 +913,7 @@
 .kindergarten-lesson .question-callout h1 {
   flex: 1;
   margin: 0;
-  color: var(--l-ink);
+  color: var(--l-callout-ink);
   font: 700 clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem) / 1.25 var(--l-read);
   letter-spacing: 0;
   text-wrap: balance;
@@ -676,7 +927,7 @@
   border-radius: 50%;
   background: var(--l-accent);
   box-shadow: 0 3px 0 var(--l-accent-deep);
-  color: #fff;
+  color: var(--l-on-accent);
   font: 700 1.5rem / 1 var(--l-display);
   transform: rotate(-8deg);
 }
@@ -705,7 +956,7 @@
   padding: 0 !important;
   border-color: var(--l-accent-line) !important;
   border-radius: 50%;
-  background: #fff !important;
+  background: var(--l-surface) !important;
   color: var(--l-accent-strong) !important;
   font-size: 1.3rem !important;
   line-height: 1;
@@ -726,7 +977,7 @@
   padding: 10px 16px;
   border: 2px dashed var(--l-accent-line);
   border-radius: var(--l-radius);
-  background: #fff;
+  background: var(--l-surface);
   color: var(--l-ink-soft);
   font-size: 1rem;
 }
@@ -742,12 +993,12 @@
   min-height: 48px;
   padding: 10px 14px;
   border-radius: var(--l-radius);
-  background: #fff;
-  color: #e8a300;
+  background: var(--l-surface);
+  color: var(--l-visual-ink);
   font-size: clamp(1.75rem, 4.5vw, 2.5rem);
   letter-spacing: 0.12em;
   text-align: center;
-  text-shadow: 0 2px 0 #b97f00;
+  text-shadow: 0 2px 0 var(--l-visual-shadow);
 }
 .empty-visual {
   display: inline-block;
@@ -785,8 +1036,8 @@
   --btn-bg: var(--l-caution-bg);
   --btn-fg: var(--l-caution-ink);
   --btn-border: var(--l-caution-line);
-  --btn-hover: #f5e4b6;
-  --btn-hover-border: #d9bf74;
+  --btn-hover: var(--l-caution-hover);
+  --btn-hover-border: var(--l-caution-hover-line);
   margin-top: 20px;
 }
 
@@ -821,9 +1072,9 @@
   gap: 2px;
   border-radius: 50%;
 }
-.learning-shell .phoneme-choice-button:nth-child(4n + 2) { --btn-bg: #0b74b8; --btn-border: #0b74b8; --btn-hover: #095f97; --btn-press: #06466f; }
-.learning-shell .phoneme-choice-button:nth-child(4n + 3) { --btn-bg: #c2185b; --btn-border: #c2185b; --btn-hover: #a3134c; --btn-press: #7a0e39; }
-.learning-shell .phoneme-choice-button:nth-child(4n + 4) { --btn-bg: #0b7366; --btn-border: #0b7366; --btn-hover: #095e54; --btn-press: #06453d; }
+.learning-shell .phoneme-choice-button:nth-child(4n + 2) { --btn-bg: #0b74b8; --btn-fg: #fff; --btn-border: #0b74b8; --btn-hover: #095f97; --btn-press: #06466f; }
+.learning-shell .phoneme-choice-button:nth-child(4n + 3) { --btn-bg: #c2185b; --btn-fg: #fff; --btn-border: #c2185b; --btn-hover: #a3134c; --btn-press: #7a0e39; }
+.learning-shell .phoneme-choice-button:nth-child(4n + 4) { --btn-bg: #0b7366; --btn-fg: #fff; --btn-border: #0b7366; --btn-hover: #095e54; --btn-press: #06453d; }
 .phoneme-choice-button span { font-size: 1.5rem; }
 .phoneme-choice-button strong { font: 700 1.3rem / 1.1 var(--l-read); text-transform: lowercase; }
 
@@ -1000,7 +1251,7 @@
   height: 14px;
   border: 2px solid var(--l-line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--l-surface);
 }
 .lesson-progress-track > span {
   display: block;
@@ -1026,14 +1277,14 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  background: linear-gradient(135deg, var(--l-accent), #8b5cf6);
+  background: linear-gradient(135deg, var(--l-accent), var(--l-accent-2));
   box-shadow: 0 3px 0 var(--l-accent-deep);
-  color: #fff;
+  color: var(--l-on-accent);
   font: 700 1.3rem / 1 var(--l-display);
   transform: rotate(-6deg);
 }
 .tutor-pointing { border-color: var(--l-caution-line); background: var(--l-caution-bg); }
-.tutor-gentle-correction { border-color: #e6c4b6; background: #fbefe9; }
+.tutor-gentle-correction { border-color: var(--l-error-line); background: var(--l-error-bg); }
 .tutor-encouraging,
 .tutor-celebrating { border-color: var(--l-success-line); background: var(--l-success-bg); }
 
@@ -1048,7 +1299,7 @@
 }
 /* The sentence or passage to read sits on the same sky "story card" as a question's statement. */
 .controlled-text-passage {
-  border-color: #bfe3ff;
+  border-color: var(--l-sky-line);
   border-left: 8px solid var(--l-sky);
   background: var(--l-sky-soft);
 }
@@ -1092,7 +1343,7 @@
   padding: 8px 12px;
   border: 2px solid var(--l-line-strong);
   border-radius: var(--l-radius-sm);
-  background: #fff;
+  background: var(--l-surface);
   text-align: center;
 }
 .word-slots span { font: 700 1.75rem / 1.2 var(--l-read); }
@@ -1136,7 +1387,7 @@
   background: var(--l-caution-bg);
   color: var(--l-caution-ink);
 }
-.lesson-hint.is-error { background: #fbefe9; color: #7a321f; }
+.lesson-hint.is-error { background: var(--l-error-bg); color: var(--l-error-ink); }
 .lesson-feedback.is-correct { border-color: var(--l-success-line); background: var(--l-success-bg); }
 .lesson-feedback small { display: block; margin-top: 8px; }
 .selection-reason summary { min-height: 44px; cursor: pointer; font-weight: 600; }
@@ -1147,10 +1398,10 @@
 /* ------------------------------------------------------------------ */
 
 .learning-shell .learning-continue-button {
-  --btn-bg: #fff;
-  --btn-fg: var(--l-accent-deep);
+  --btn-bg: var(--l-surface);
+  --btn-fg: var(--l-continue-fg);
   --btn-border: var(--l-accent);
-  --btn-hover: #fff;
+  --btn-hover: var(--l-surface);
   --btn-hover-border: var(--l-accent-strong);
   --btn-press: var(--l-accent);
   position: relative;
@@ -1164,7 +1415,7 @@
   z-index: -1;
   inset: 0;
   width: 0;
-  background: linear-gradient(90deg, #ffe58a, #c8b6fb);
+  background: linear-gradient(90deg, var(--l-fill-a), var(--l-fill-b));
   animation: learning-continue-fill 2.2s linear forwards;
 }
 .learning-continue-button > span { position: relative; }
@@ -1259,6 +1510,10 @@
   .kindergarten-lesson { padding: 18px 16px; }
   .lesson-progress-row { align-items: flex-start; flex-direction: column; }
   .lesson-choice-board > div { grid-template-columns: 1fr; }
+  .learning-topbar { border-radius: var(--l-radius-lg); }
+  .learning-app[data-theme]::before,
+  .learning-app[data-theme]::after,
+  .learning-app[data-theme] .learning-shell::before { opacity: 0.55; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1266,6 +1521,8 @@
   .adult-tools summary::after,
   .lesson-progress-track > span { transition: none; }
   .question-callout { animation: none; }
+  .learning-app[data-theme]::before,
+  .learning-app[data-theme]::after { animation: none; }
   .learning-shell button:enabled:hover,
   .learning-shell button:enabled:active { transform: none; }
   .learning-confetti { display: none; }

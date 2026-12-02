@@ -24,6 +24,8 @@ import { coreCourseRoadmap } from "./coreCourseRoadmaps";
 import { KindergartenLessonActivity } from "./KindergartenLessonActivity";
 import { GuidedLessonPlayer } from "./GuidedLessonPlayer";
 import { QuestionPrompt } from "./QuestionPrompt";
+import { ThemePicker } from "./ThemePicker";
+import { useLearningTheme } from "./learningTheme";
 import "@fontsource/andika/400.css";
 import "@fontsource/andika/700.css";
 import "@fontsource-variable/fredoka/wght.css";
@@ -1072,6 +1074,7 @@ function LearningDashboard({
 export function LearningApp(): JSX.Element {
   const location = useLocation();
   const navigate = useNavigate();
+  const [theme, setTheme] = useLearningTheme();
   const [studentSession, setStudentSession] = useState<StudentSession | null>(
     () => loadStudentSession(),
   );
@@ -1525,7 +1528,7 @@ export function LearningApp(): JSX.Element {
 
   if (!hasAuthenticatedStudent)
     return (
-      <main className="learning-app">
+      <main className="learning-app" data-theme={theme}>
         <section className="learning-shell">
           <section className="learning-empty-state">
             <p className="eyebrow">STUDENT LOGIN REQUIRED</p>
@@ -1557,7 +1560,7 @@ export function LearningApp(): JSX.Element {
     return <GuidedLessonPlayer plan={activeLessonPlan} onExit={returnToLearning} />;
 
   return (
-    <main className="learning-app">
+    <main className="learning-app" data-theme={theme}>
       <section className="learning-shell">
         <header className="learning-topbar">
           <button
@@ -1566,6 +1569,7 @@ export function LearningApp(): JSX.Element {
           >
             <span aria-hidden="true">←</span> Home
           </button>
+          <ThemePicker theme={theme} onChange={setTheme} />
           <nav aria-label="Learning navigation">
             <button
               className="learning-nav-button"

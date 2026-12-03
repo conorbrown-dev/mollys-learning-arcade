@@ -18,5 +18,6 @@ export const SCENE_KEYS = {
   LETTER_CATCH: "LetterCatchScene",
   DINO_CHASE: "DinoChaseScene",
   BARN_DOOR_VOWELS: "BarnDoorVowelsScene",
-  WIN: "WinScene"
+  WIN: "WinScene",
+  SCIENCE_LAB: "ScienceLabScene"
 } as const;

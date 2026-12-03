@@ -5,7 +5,7 @@ type ThemePickerProps = {
   onChange: (theme: LearningThemeId) => void;
 };
 
-/** Three round buttons that switch the look of the learning pages. */
+/** Round buttons that switch the look of the learning pages. */
 export function ThemePicker({ theme, onChange }: ThemePickerProps): JSX.Element {
   return (
     <div className="theme-picker" role="group" aria-label="Pick a theme">

@@ -5,6 +5,7 @@ export const LEARNING_THEMES = [
   { id: "sunshine", label: "Sunshine", icon: "☀️" },
   { id: "galaxy", label: "Galaxy", icon: "🚀" },
   { id: "fantasy", label: "Dragons and castles", icon: "🐉" },
+  { id: "lab", label: "Science lab", icon: "🧪" },
 ] as const;
 
 export type LearningThemeId = (typeof LEARNING_THEMES)[number]["id"];

@@ -24,6 +24,8 @@ describe("learning theme", () => {
     expect(loadLearningTheme(storage)).toBe("galaxy");
     saveLearningTheme("fantasy", storage);
     expect(loadLearningTheme(storage)).toBe("fantasy");
+    saveLearningTheme("lab", storage);
+    expect(loadLearningTheme(storage)).toBe("lab");
   });
 
   it("falls back to sunshine for an unknown value or broken storage", () => {

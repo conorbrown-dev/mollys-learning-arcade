@@ -27,6 +27,9 @@ import { QuestionPrompt } from "./QuestionPrompt";
 import { ThemePicker } from "./ThemePicker";
 import { earnRound, updatePass, useGamePass } from "../quiz/gamePass";
 import { useLearningTheme } from "./learningTheme";
+import { ScienceStoryLesson, ScienceStoryShelf } from "./science/ScienceStoryLesson";
+import { SCIENCE_STORIES, scienceRoute } from "./science/scienceStories";
+import { loadScienceScores, scoreStars, type ScienceScore } from "./science/scienceScore";
 import "@fontsource/andika/400.css";
 import "@fontsource/andika/700.css";
 import "@fontsource-variable/fredoka/wght.css";
@@ -789,6 +792,8 @@ function LearningDashboard({
   updatePlacement,
   lessonPlan,
   openLesson,
+  scienceScores,
+  openScienceStory,
   error,
 }: {
   student: StudentSession["student"] | undefined;
@@ -805,6 +810,8 @@ function LearningDashboard({
   updatePlacement: () => Promise<void>;
   lessonPlan: LessonPlanView | null;
   openLesson: (lessonPlanId: string) => void;
+  scienceScores: Readonly<Record<string, ScienceScore>>;
+  openScienceStory: (storyId: string) => void;
   error: string | null;
 }): JSX.Element {
   const subject = SUBJECT_DETAILS[selectedSubject];
@@ -911,7 +918,13 @@ function LearningDashboard({
               </button>
             </div>
           )}
-          {isAdultObservedOnly ? (
+          {selectedSubject === "SCIENCE" ? (
+            <p className="session-note">
+              Pick a science story to read, then play its game. Hands-on
+              investigations with a grown-up start from Parent &amp; teacher
+              tools.
+            </p>
+          ) : isAdultObservedOnly ? (
             <p className="session-note">
               Begin this subject from Parent &amp; teacher tools below. It
               needs your verification code.
@@ -944,6 +957,17 @@ function LearningDashboard({
             </>
           )}
         </aside>
+
+        {selectedSubject === "SCIENCE" && (
+          <section
+            aria-labelledby="science-stories-heading"
+            className="dash-card dash-science"
+          >
+            <p className="learning-step">Science stories</p>
+            <h2 id="science-stories-heading">Read a comic, play its game</h2>
+            <ScienceStoryShelf scores={scienceScores} onOpen={openScienceStory} />
+          </section>
+        )}
 
         {lessonPlan && (
           <section
@@ -1126,6 +1150,16 @@ export function LearningApp(): JSX.Element {
     latestAssessmentSessionId: null,
   });
   const [lessonPlans, setLessonPlans] = useState<LessonPlanView[]>([]);
+  const [scienceScores, setScienceScores] = useState<
+    Record<string, ScienceScore>
+  >({});
+  const scienceRouteMatch = scienceRoute(location.pathname);
+  const sciencePage =
+    scienceRouteMatch && scienceRouteMatch.part !== "game"
+      ? { storyId: scienceRouteMatch.storyId, part: scienceRouteMatch.part }
+      : null;
+  const requestedSubject = (location.state as { subject?: unknown } | null)
+    ?.subject;
   const isQuestion =
     location.pathname === "/learning/practice" ||
     location.pathname === "/learning/diagnostic" ||
@@ -1207,12 +1241,42 @@ export function LearningApp(): JSX.Element {
     void learningApplication.resumableSession().then((saved) => {
       if (!isActive) return;
       setResumableAssessment(saved);
-      if (saved?.subject) setSelectedSubject(saved.subject);
+      if (saved?.subject && requestedSubject !== "SCIENCE")
+        setSelectedSubject(saved.subject);
     });
     return () => {
       isActive = false;
     };
-  }, [hasAuthenticatedStudent, location.pathname, setSelectedSubject]);
+  }, [
+    hasAuthenticatedStudent,
+    location.pathname,
+    requestedSubject,
+    setSelectedSubject,
+  ]);
+  // "More science stories" comes back to Learning with Science picked.
+  useEffect(() => {
+    if (location.pathname === "/learning" && requestedSubject === "SCIENCE")
+      setSelectedSubject("SCIENCE");
+  }, [location.pathname, requestedSubject, setSelectedSubject]);
+  useEffect(() => {
+    if (
+      !hasAuthenticatedStudent ||
+      (location.pathname !== "/learning" &&
+        location.pathname !== "/learning/progress")
+    )
+      return;
+    let isActive = true;
+    loadScienceScores()
+      .then((scores) => {
+        if (isActive) setScienceScores(scores);
+      })
+      .catch(() => {
+        /* Story stars wait until scores can load. */
+      });
+    return () => {
+      isActive = false;
+    };
+  }, [hasAuthenticatedStudent, location.pathname]);
   useEffect(() => {
     if (location.pathname === "/learning/progress" && hasAuthenticatedStudent) {
       void learningApplication
@@ -1571,7 +1635,7 @@ export function LearningApp(): JSX.Element {
     return <GuidedLessonPlayer plan={activeLessonPlan} onExit={returnToLearning} />;
 
   return (
-    <main className="learning-app" data-theme={theme}>
+    <main className="learning-app" data-theme={sciencePage ? "lab" : theme}>
       <section className="learning-shell">
         <header className="learning-topbar">
           <button
@@ -1580,7 +1644,7 @@ export function LearningApp(): JSX.Element {
           >
             <span aria-hidden="true">←</span> Home
           </button>
-          <ThemePicker theme={theme} onChange={setTheme} />
+          {!sciencePage && <ThemePicker theme={theme} onChange={setTheme} />}
           <nav aria-label="Learning navigation">
             <button
               className="learning-nav-button"
@@ -1632,7 +1696,20 @@ export function LearningApp(): JSX.Element {
             updatePlacement={updatePlacement}
             lessonPlan={selectedLessonPlan}
             openLesson={openLesson}
+            scienceScores={scienceScores}
+            openScienceStory={(storyId) =>
+              navigate(`/learning/science/${storyId}`)
+            }
             error={error}
+          />
+        )}
+        {sciencePage && (
+          <ScienceStoryLesson
+            key={`${sciencePage.storyId}-${sciencePage.part}`}
+            storyId={sciencePage.storyId}
+            part={sciencePage.part}
+            routeState={location.state}
+            onEarnRound={earnGameRound}
           />
         )}
         {activeLessonPlan && (
@@ -2031,6 +2108,28 @@ export function LearningApp(): JSX.Element {
               Your latest diagnostic is kept separate from earlier practice so
               its results are clear.
             </p>
+            <section
+              aria-labelledby="science-progress-heading"
+              className="science-progress"
+            >
+              <h2 id="science-progress-heading">Science stories</h2>
+              <div className="progress-grid">
+                {SCIENCE_STORIES.map((story) => {
+                  const best = scienceScores[story.id];
+                  return (
+                    <article key={story.id}>
+                      <strong>{story.title}</strong>
+                      <span>{story.game.title} game</span>
+                      <b>
+                        {best
+                          ? `${"★".repeat(scoreStars(best))}${"☆".repeat(3 - scoreStars(best))} best ${best.correct} of ${best.total}`
+                          : "not played yet"}
+                      </b>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
             {progress.skillProgress.length > 0 && (
               <section aria-labelledby="foundational-skills-heading">
                 <h2 id="foundational-skills-heading">

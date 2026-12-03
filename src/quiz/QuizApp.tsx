@@ -6,9 +6,13 @@ import { speakOnHover, stopSpeaking, warmSpeech } from "./speech";
 import { LearningApp } from "../learning/LearningApp";
 import { ThemePicker } from "../learning/ThemePicker";
 import { useLearningTheme } from "../learning/learningTheme";
+import { scienceRoute, scienceStory } from "../learning/science/scienceStories";
+import { SCIENCE_GAME_EXIT, SCIENCE_GAME_FINISHED, isScienceGameResult } from "../learning/science/scienceScore";
+import { SCENE_KEYS } from "../game/utils/sceneKeys";
 import { FREE_PLAY_CHOICES, ROUND_MINUTES, accessFor, leaveGame, openFreePlay, startGame, timeLeftLabel, updatePass, useGamePass, type GameAccess } from "./gamePass";
 
-type Screen = "hidden" | "home" | "games" | "learning" | "access";
+/** "hidden" is an arcade game (it spends a round); "lesson-game" is a science lesson's game (it never does). */
+type Screen = "hidden" | "lesson-game" | "home" | "games" | "learning" | "access";
 
 const gameRoutes = {
   "/games/sight-words": { scene: "SightWordsQuizScene" },
@@ -75,6 +79,15 @@ export function QuizApp(): JSX.Element | null {
     const leftGame = previousPath.current in gameRoutes && !(location.pathname in gameRoutes);
     previousPath.current = location.pathname;
     if (leftGame && currentId) updatePass(currentId, leaveGame);
+    // A science lesson's game is part of the lesson: it is not an arcade game and never spends a round.
+    const science = scienceRoute(location.pathname);
+    if (science?.part === "game") {
+      if (current.demo || !scienceStory(science.storyId)) { navigate("/learning", { replace: true }); return; }
+      stopSpeaking();
+      setScreen("lesson-game");
+      window.dispatchEvent(new CustomEvent("phaser-game:launch", { detail: { scene: SCENE_KEYS.SCIENCE_LAB, sceneData: { storyId: science.storyId } } }));
+      return;
+    }
     const game = gameRoutes[location.pathname as keyof typeof gameRoutes];
     if (game) {
       if (currentId && !updatePass(currentId, startGame)) {
@@ -106,6 +119,25 @@ export function QuizApp(): JSX.Element | null {
   }, [timeIsUp, navigate]);
 
   useEffect(() => () => stopSpeaking(), []);
+
+  // The science game hands its score back to the lesson.
+  useEffect(() => {
+    const finished = (event: Event) => {
+      const result = (event as CustomEvent<unknown>).detail;
+      if (!isScienceGameResult(result)) return;
+      navigate(`/learning/science/${result.storyId}/score`, { replace: true, state: { result } });
+    };
+    const exit = (event: Event) => {
+      const storyId = (event as CustomEvent<{ storyId?: string }>).detail?.storyId;
+      navigate(storyId ? `/learning/science/${storyId}` : "/learning", { replace: true });
+    };
+    window.addEventListener(SCIENCE_GAME_FINISHED, finished);
+    window.addEventListener(SCIENCE_GAME_EXIT, exit);
+    return () => {
+      window.removeEventListener(SCIENCE_GAME_FINISHED, finished);
+      window.removeEventListener(SCIENCE_GAME_EXIT, exit);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     warmSpeech([
@@ -147,6 +179,7 @@ export function QuizApp(): JSX.Element | null {
     }
   }
 
+  if (screen === "lesson-game") return null;
   if (screen === "hidden") {
     if (!access || (access.kind !== "round" && access.kind !== "free-play")) return null;
     const left = access.endsAt - now;

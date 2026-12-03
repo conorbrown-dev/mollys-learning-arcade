@@ -263,6 +263,67 @@
     linear-gradient(180deg, #ffe0f0 0%, #efe2ff 55%, #fff1d4 100%);
 }
 
+/* Science lab: a mint lab bench with lime bubbles, lab-green buttons, a lime question bubble. */
+.learning-app[data-theme="lab"] {
+  --l-bg: #e3fbf2;
+  --l-surface: #ffffff;
+  --l-sunken: #eefaf5;
+  --l-line: #cdeee2;
+  --l-line-strong: #9fdcc7;
+
+  --l-ink: #13303a;
+  --l-ink-soft: #2c4a55;
+  --l-muted: #4a6670;
+  --l-heading: #0b5e57;
+
+  --l-accent: #0b7a6e;
+  --l-accent-strong: #08665c;
+  --l-accent-deep: #064d46;
+  --l-accent-soft: #dcf7ef;
+  --l-accent-line: #8fdcc8;
+  --l-accent-2: #7c3aed;
+  --l-on-accent: #ffffff;
+  --l-warm: #9a3d00;
+  --l-warm-soft: #ffe9d6;
+
+  --l-sun: #c6f432;
+  --l-sun-soft: #f1ffd0;
+  --l-sun-line: #8cc63f;
+  --l-sky: #2bb3e6;
+  --l-sky-soft: #e3f6fd;
+  --l-sky-ink: #0a5675;
+  --l-sky-line: #b6e6f7;
+  --l-mint: #12b5a6;
+  --l-pink: #ff6fa5;
+
+  --l-callout-bg: #f1ffd0;
+  --l-callout-line: #8cc63f;
+  --l-callout-press: #7ab52f;
+  --l-callout-ink: #13303a;
+
+  --l-visual-ink: #6fa21c;
+  --l-visual-shadow: #4a6f0f;
+  --l-topbar-bg: rgb(255 255 255 / 88%);
+  --l-continue-fg: var(--l-accent-deep);
+  --l-fill-a: #d9f99d;
+  --l-fill-b: #a7f3d0;
+
+  --l-shadow: 0 2px 0 rgb(6 77 70 / 8%), 0 10px 28px rgb(6 77 70 / 10%);
+
+  --l-outline: #13303a;
+  --l-pop: #13303a;
+  --l-title-shadow: #c6f432;
+  --l-burst-bg: #7c3aed;
+  --l-burst-ink: #ffffff;
+
+  /* Halftone lime dots and floating lab bubbles over green rays on a mint-to-sky bench. */
+  --l-page-bg:
+    radial-gradient(circle at 30% 40%, rgb(255 255 255 / 70%) 0 9px, rgb(19 48 58 / 28%) 10px 11px, transparent 12px) 0 0 / 210px 260px,
+    radial-gradient(circle, rgb(111 162 28 / 22%) 1.6px, transparent 2.3px) 0 0 / 14px 14px,
+    repeating-conic-gradient(from 0deg at 50% -12%, rgb(18 181 166 / 16%) 0deg 5deg, transparent 5deg 10deg),
+    linear-gradient(180deg, #e3fbf2 0%, #e6f8f8 55%, #daf1fb 100%);
+}
+
 /* Inked comic art in the corners sets the scene. It sits behind the cards and never takes a click. */
 .learning-app::before,
 .learning-app::after,
@@ -322,6 +383,43 @@
   aspect-ratio: 140 / 110;
   background-image: url("./assets/comic/crown.svg");
   transform: rotate(-12deg);
+}
+.learning-app[data-theme="lab"]::before {
+  width: clamp(90px, 11vw, 150px);
+  aspect-ratio: 160 / 190;
+  background-image: url("./assets/comic/beaker.svg");
+}
+.learning-app[data-theme="lab"]::after {
+  content: "";
+  bottom: 4%;
+  left: 2%;
+  width: clamp(100px, 12vw, 165px);
+  aspect-ratio: 1;
+  background-image: url("./assets/comic/atom.svg");
+  animation: theme-spin 30s linear infinite;
+}
+.learning-app[data-theme="lab"] .learning-shell::before {
+  content: "";
+  top: 46%;
+  left: 2%;
+  width: clamp(70px, 9vw, 130px);
+  aspect-ratio: 200 / 140;
+  background-image: url("./assets/comic/bacteria.svg");
+  animation: theme-float 7s ease-in-out infinite;
+}
+.learning-app[data-theme="lab"] .learning-shell::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  right: 2%;
+  bottom: 2%;
+  width: clamp(80px, 10vw, 140px);
+  aspect-ratio: 160 / 200;
+  background: url("./assets/comic/plant.svg") no-repeat center / contain;
+  pointer-events: none;
+}
+@keyframes theme-spin {
+  to { transform: rotate(360deg); }
 }
 @keyframes theme-float {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
@@ -1781,6 +1879,189 @@
 .lesson-progress-track { border: 2.5px solid var(--l-outline); }
 
 /* ------------------------------------------------------------------ */
+/* Science story lessons                                               */
+/* ------------------------------------------------------------------ */
+/*
+ * A science story is a comic read one panel at a time: big pictures, a
+ * caption box to read, a speech bubble, and the science word. Its game's
+ * result comes back as the lesson score. These pages always wear the lab look.
+ */
+
+.science-shelf { margin-top: 4px; }
+.science-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.learning-shell .science-story-tile {
+  --btn-bg: var(--l-surface);
+  --btn-fg: var(--l-ink);
+  --btn-hover: var(--l-accent-soft);
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  justify-content: stretch;
+  gap: 12px;
+  min-height: 96px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--l-pop);
+  font-weight: 400;
+  text-align: left;
+}
+.science-story-art { width: 64px; height: 64px; object-fit: contain; }
+.science-story-text { display: grid; gap: 2px; }
+.science-story-title { font: 700 1.0625rem / 1.2 var(--l-display); }
+.science-story-teaser { color: var(--l-ink-soft); font-size: 0.9375rem; line-height: 1.35; }
+.science-story-best {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--l-accent-strong);
+  font: 600 0.875rem / 1.2 var(--l-display);
+}
+
+.science-stars { display: inline-flex; gap: 1px; font-size: 1.1em; line-height: 1; }
+.science-stars [data-on="true"] { color: #e8a300; -webkit-text-stroke: 1px var(--l-outline); }
+.science-stars [data-on="false"] { color: var(--l-line-strong); }
+
+.science-lesson { padding: clamp(18px, 3vw, 30px); }
+.science-lesson-head {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 24px);
+  margin-bottom: 18px;
+}
+.science-lesson-head h1 { margin: 6px 0 2px; }
+.science-lesson-head .learning-card-note { margin: 0; }
+.science-lesson-art { width: clamp(64px, 12vw, 110px); height: auto; flex: none; }
+
+.science-panel {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 4px solid var(--l-outline);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle, rgb(19 48 58 / 9%) 1.4px, transparent 2px) 0 0 / 12px 12px,
+    var(--l-sky-soft);
+  box-shadow: 6px 6px 0 var(--l-pop);
+}
+.science-panel-scene {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 28px);
+  font-size: clamp(3rem, 11vw, 5.5rem);
+  line-height: 1.1;
+}
+.science-panel-scene span { filter: drop-shadow(3px 3px 0 rgb(19 48 58 / 35%)); }
+.science-caption {
+  margin: 0;
+  padding: 12px 16px;
+  border: 3px solid var(--l-outline);
+  border-radius: 4px;
+  background: var(--l-callout-bg);
+  box-shadow: 4px 4px 0 var(--l-outline);
+  color: var(--l-callout-ink);
+  font: 400 clamp(1.25rem, 3.2vw, 1.6rem) / 1.45 var(--l-read);
+}
+.science-bubble {
+  position: relative;
+  justify-self: end;
+  max-width: min(100%, 440px);
+  margin: 0 0 14px;
+  padding: 10px 20px;
+  border: 3px solid var(--l-outline);
+  border-radius: 26px;
+  background: var(--l-surface);
+  color: var(--l-ink);
+  font: 600 clamp(1.125rem, 2.8vw, 1.4rem) / 1.35 var(--l-display);
+}
+.science-bubble::before,
+.science-bubble::after {
+  content: "";
+  position: absolute;
+  border-style: solid;
+  border-color: transparent;
+}
+.science-bubble::before { bottom: -22px; right: 44px; border-width: 22px 0 0 22px; border-top-color: var(--l-outline); }
+.science-bubble::after { bottom: -15px; right: 47.5px; border-width: 16px 0 0 16px; border-top-color: var(--l-surface); }
+.science-word {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 700 clamp(1.25rem, 3vw, 1.5rem) / 1.2 var(--l-display);
+  color: var(--l-heading);
+}
+.science-word span {
+  padding: 3px 8px;
+  border: 2px solid var(--l-outline);
+  border-radius: 4px;
+  background: var(--l-accent);
+  color: var(--l-on-accent);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: skew(-8deg);
+}
+
+.science-page-dots { display: flex; justify-content: center; gap: 8px; margin: 18px 0 4px; }
+.science-page-dots span {
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid var(--l-outline);
+  border-radius: 50%;
+  background: var(--l-surface);
+}
+.science-page-dots span[data-on="true"] { background: var(--l-accent); }
+
+.science-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.science-actions button { flex: 1 1 180px; }
+.learning-shell .science-play {
+  --btn-bg: var(--l-accent-2);
+  --btn-hover: #6d28d9;
+}
+.science-game-note { margin: 14px 0 0; }
+
+.science-score-burst {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 4px 0 18px;
+  padding: 18px;
+  border: 4px solid var(--l-outline);
+  border-radius: 10px;
+  background: var(--l-callout-bg);
+  box-shadow: 6px 6px 0 var(--l-pop);
+  color: var(--l-callout-ink);
+  text-align: center;
+}
+.science-score-burst .science-stars { font-size: clamp(3rem, 10vw, 4.5rem); }
+.science-score-number { margin: 0; font: 700 clamp(1.75rem, 5vw, 2.5rem) / 1.1 var(--l-display); }
+.science-score-cheer { margin: 0; font: 600 1.25rem / 1.3 var(--l-display); }
+.science-score .science-caption { margin-bottom: 16px; }
+.science-score .earned-round { margin: 0 0 12px; }
+
+.science-progress { margin-top: 24px; }
+.science-progress ul { display: grid; gap: 8px; padding: 0; list-style: none; }
+.science-progress li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 2.5px solid var(--l-outline);
+  border-radius: 8px;
+  background: var(--l-surface);
+}
+
+/* ------------------------------------------------------------------ */
 /* Small screens + reduced motion                                      */
 /* ------------------------------------------------------------------ */
 
@@ -1812,7 +2093,8 @@
   .learning-topbar { border-radius: var(--l-radius-lg); }
   .learning-app::before,
   .learning-app::after,
-  .learning-shell::before { opacity: 0.45; }
+  .learning-shell::before,
+  .learning-shell::after { opacity: 0.45; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1821,7 +2103,8 @@
   .lesson-progress-track > span { transition: none; }
   .question-callout { animation: none; }
   .learning-app::before,
-  .learning-app::after { animation: none; }
+  .learning-app::after,
+  .learning-shell::before { animation: none; }
   .learning-app[data-theme="fantasy"]::before { transform: scaleX(-1); }
   .learning-shell button:enabled:hover,
   .learning-shell button:enabled:active { transform: none; }

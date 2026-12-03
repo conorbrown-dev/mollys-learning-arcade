@@ -19,6 +19,7 @@ import { PhonicsStarshipGameScene } from "../scenes/PhonicsStarshipGameScene";
 import { PauseOverlayScene } from "../scenes/PauseOverlayScene";
 import { SightWordsTitleScene } from "../scenes/SightWordsTitleScene";
 import { SightWordsQuizScene } from "../scenes/SightWordsQuizScene";
+import { ScienceLabScene } from "../scenes/ScienceLabScene";
 
 export function createGameConfig(
   parent?: string
@@ -65,6 +66,7 @@ export function createGameConfig(
       BarnDoorVowelsScene,
       LetterCatchScene,
       DinoChaseScene,
+      ScienceLabScene,
       WinScene
     ]
   };

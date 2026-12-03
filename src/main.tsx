@@ -26,7 +26,8 @@ const launchableGameScenes = new Set<string>([
   SCENE_KEYS.FOSSIL_DIG_TITLE,
   SCENE_KEYS.FOSSIL_DIG,
   SCENE_KEYS.CAT_CATCH_TITLE,
-  SCENE_KEYS.LETTER_CATCH
+  SCENE_KEYS.LETTER_CATCH,
+  SCENE_KEYS.SCIENCE_LAB
 ]);
 
 async function ensureGame(): Promise<import("phaser").Game> {

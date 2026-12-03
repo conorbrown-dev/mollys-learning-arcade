@@ -289,7 +289,7 @@ export class PhonicsStarshipGameScene extends Phaser.Scene {
 
   private repeatCurrentInstructions(): void {
     if (this.phase !== "learning") return;
-    void speak(this.problem.spokenPrompt ?? this.problem.prompt);
+    void speak(this.problem.spokenPrompt ?? this.problem.prompt, { requested: true });
   }
 
   private selectChoice(choiceIndex: number, pointerId?: number): void {

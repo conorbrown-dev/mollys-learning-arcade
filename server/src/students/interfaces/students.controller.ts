@@ -7,6 +7,7 @@ import {
   LoginStudentDto,
   RecordQuizAttemptDto,
   UpdateAssignmentsDto,
+  UpdateReadAloudDto,
   UpdateSubjectLevelDto,
   VerifyAdultCodeDto
 } from "./dtos";
@@ -44,6 +45,14 @@ export class StudentsController {
   updateSubjectLevel(@CurrentStudent() current: AuthenticatedStudent, @Param("studentId") studentId: string, @Body() dto: UpdateSubjectLevelDto) {
     this.requireOwnStudent(current, studentId);
     return this.students.updateSubjectLevel(studentId, dto);
+  }
+
+  /** The student's own read-aloud switch: off means no hover or automatic speech. */
+  @Put("students/:studentId/read-aloud")
+  @UseGuards(StudentAuthGuard)
+  updateReadAloud(@CurrentStudent() current: AuthenticatedStudent, @Param("studentId") studentId: string, @Body() dto: UpdateReadAloudDto) {
+    this.requireOwnStudent(current, studentId);
+    return this.students.updateReadAloud(studentId, dto.enabled);
   }
 
   @Post("students/:studentId/free-play")

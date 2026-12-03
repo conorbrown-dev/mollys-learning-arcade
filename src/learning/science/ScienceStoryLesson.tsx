@@ -101,7 +101,7 @@ function ScienceComic({ story }: { story: ScienceStory }): JSX.Element {
   const [page, setPage] = useState(0);
   const panel = story.panels[page];
   const isLast = page === story.panels.length - 1;
-  const readAloud = (): void => { stopSpeaking(); void speak([panel.caption, panel.bubble].filter(Boolean).join(" ")); };
+  const readAloud = (): void => { stopSpeaking(); void speak([panel.caption, panel.bubble].filter(Boolean).join(" "), { requested: true }); };
 
   useEffect(() => () => stopSpeaking(), []);
   useEffect(() => { stopSpeaking(); }, [page]);

@@ -22,4 +22,13 @@ describe("StudentsController", () => {
     expect(() => controller.recordQuizAttempt(student, "student-2", attempt as never)).toThrow("belongs to the signed-in student");
     expect(students.recordQuizAttempt).not.toHaveBeenCalled();
   });
+
+  it("changes read-aloud only for the authenticated student", () => {
+    const students = { updateReadAloud: jest.fn() } as unknown as StudentsService;
+    const controller = new StudentsController(students);
+
+    controller.updateReadAloud(student, "student-1", { enabled: false });
+    expect(students.updateReadAloud).toHaveBeenCalledWith("student-1", false);
+    expect(() => controller.updateReadAloud(student, "student-2", { enabled: true })).toThrow(ForbiddenException);
+  });
 });

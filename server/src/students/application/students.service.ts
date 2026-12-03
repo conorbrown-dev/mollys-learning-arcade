@@ -67,6 +67,13 @@ export class StudentsService {
     return this.toPublicStudent(updated);
   }
 
+  /** Saves the student's read-aloud choice so it follows them to any device. */
+  async updateReadAloud(studentId: string, enabled: boolean) {
+    await this.findStudent(studentId);
+    const student = await this.prisma.student.update({ where: { id: studentId }, data: { readAloud: enabled } });
+    return this.toPublicStudent(student);
+  }
+
   /** Lets a parent or teacher open timed free play with the same code that changes grade levels. */
   async verifyAdultCode(studentId: string, verificationCode: string) {
     await this.findStudent(studentId);
@@ -110,20 +117,21 @@ export class StudentsService {
     return student;
   }
 
-  private toSession(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown }) {
+  private toSession(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown; readAloud?: boolean }) {
     return {
       token: this.tokens.issue(student.id, student.username),
       student: this.toPublicStudent(student)
     };
   }
 
-  private toPublicStudent(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown }) {
+  private toPublicStudent(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown; readAloud?: boolean }) {
     return {
       id: student.id,
       username: student.username,
       grade: student.grade,
       subjects: student.assignedSubjects
       , curriculumLevels: student.curriculumLevels ?? { ELA: student.grade, MATH: student.grade }
+      , readAloud: student.readAloud ?? true
     };
   }
 }

@@ -207,7 +207,8 @@ export class FossilDigScene extends Phaser.Scene {
       const spokenText = prompt.spokenText ?? prompt.displayText;
       void this.audioFeedbackSystem.speakPhrase(spokenText, {
         rate: 0.84,
-        pitch: 1.08
+        pitch: 1.08,
+        requested: true
       });
     });
 
@@ -781,7 +782,8 @@ export class FossilDigScene extends Phaser.Scene {
 
     await this.audioFeedbackSystem.speakPhrase(this.mode.content.instruction, {
       rate: 0.84,
-      pitch: 1.08
+      pitch: 1.08,
+      requested: true
     });
   }
 

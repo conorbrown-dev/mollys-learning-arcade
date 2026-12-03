@@ -453,6 +453,39 @@
   border-radius: 50%;
   font-size: 1.25rem;
 }
+.topbar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.read-aloud-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.learning-shell .read-aloud-toggle {
+  --btn-bg: var(--l-surface);
+  --btn-fg: var(--l-ink);
+  --btn-border: var(--l-line);
+  --btn-hover: var(--l-accent-soft);
+  --btn-hover-border: var(--l-accent);
+  --btn-press: transparent;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.learning-shell .read-aloud-toggle[aria-pressed="true"] {
+  --btn-bg: var(--l-accent-soft);
+  --btn-border: var(--l-accent);
+}
+.read-aloud-error {
+  color: var(--l-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
 .learning-shell .theme-choice[aria-pressed="true"] {
   --btn-bg: var(--l-surface);
   --btn-border: var(--l-accent);

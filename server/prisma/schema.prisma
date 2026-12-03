@@ -48,6 +48,7 @@ model Student {
   grade            GradeLevel @default(K)
   assignedSubjects CurriculumSubject[] @default([])
   curriculumLevels Json              @default("{}")
+  readAloud        Boolean @default(true)
   createdAt        DateTime @default(now())
 
   wordAttempts WordAttempt[]

@@ -14,6 +14,8 @@ const CORRECT_FEEDBACK_VOICE_KEYS = [
 interface SpeakOptions {
   rate?: number;
   pitch?: number;
+  /** Plays even when the student turned read-aloud off (see quiz/speech.ts). */
+  requested?: boolean;
 }
 
 export class AudioFeedbackSystem {
@@ -62,7 +64,8 @@ export class AudioFeedbackSystem {
       return;
     }
 
-    await this.speak(this.currentWord, { rate: 0.78, pitch: 1.08 }, token);
+    // The word itself is the puzzle (find it by ear), so it plays even with read-aloud off.
+    await this.speak(this.currentWord, { rate: 0.78, pitch: 1.08, requested: true }, token);
   }
 
   async speakPhrase(text: string, options: SpeakOptions = {}): Promise<void> {
@@ -170,8 +173,7 @@ export class AudioFeedbackSystem {
   ): Promise<void> {
     this.stopActiveVoiceSound();
     if (!this.isVoiceSequenceCurrent(token)) return;
-    void options;
-    await speakWithModel(text);
+    await speakWithModel(text, { requested: options.requested });
   }
 
   private beginVoiceSequence(): number {

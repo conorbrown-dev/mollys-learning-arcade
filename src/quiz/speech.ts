@@ -5,6 +5,7 @@ import nUrl from "../game/assets/audio/phonemes/n-alveolar-nasal.ogg?url";
 import pUrl from "../game/assets/audio/phonemes/p-voiceless-bilabial-plosive.ogg?url";
 import sUrl from "../game/assets/audio/phonemes/s-voiceless-alveolar-sibilant.ogg?url";
 import tUrl from "../game/assets/audio/phonemes/t-voiceless-alveolar-plosive.ogg?url";
+import { isReadAloudOn } from "./readAloud";
 
 const PREFERRED_VOICE_NAMES = ["Microsoft Aria", "Microsoft Jenny", "Google US English", "Samantha", "Ava", "Karen", "Moira"];
 let activeAudio: HTMLAudioElement | undefined;
@@ -72,8 +73,23 @@ async function loadModelAudio(text: string): Promise<Blob | undefined> {
   return request;
 }
 
+export interface SpeakOptions {
+  /**
+   * The student asked for this (a speaker, "Hear it" or repeat button), or the
+   * sound itself is the lesson (a word to find by ear, a sound to pick). These
+   * still play when the student has turned read-aloud off. Everything else is
+   * automatic narration and stays quiet for students who read for themselves.
+   */
+  requested?: boolean;
+}
+
+function mayAutoSpeak(options: SpeakOptions): boolean {
+  return options.requested === true || isReadAloudOn();
+}
+
 /** Preloads model speech for controls that are likely to be used next. */
-export async function warmSpeech(texts: readonly string[]): Promise<void> {
+export async function warmSpeech(texts: readonly string[], options: SpeakOptions = {}): Promise<void> {
+  if (!mayAutoSpeak(options)) return;
   await Promise.all(texts.map((text) => loadModelAudio(text)));
 }
 
@@ -82,6 +98,7 @@ export async function warmSpeech(texts: readonly string[]): Promise<void> {
  * movement from creating a stream of competing labels.
  */
 export function speakOnHover(text: string): void {
+  if (!isReadAloudOn()) return;
   if (pendingHoverSpeech !== undefined) window.clearTimeout(pendingHoverSpeech);
   stopSpeaking();
   pendingHoverSpeech = window.setTimeout(() => {
@@ -90,7 +107,8 @@ export function speakOnHover(text: string): void {
   }, 180);
 }
 
-export async function speak(text: string): Promise<boolean> {
+export async function speak(text: string, options: SpeakOptions = {}): Promise<boolean> {
+  if (!mayAutoSpeak(options)) return false;
   const request = ++speechRequest;
   try {
     const blob = await loadModelAudio(text);

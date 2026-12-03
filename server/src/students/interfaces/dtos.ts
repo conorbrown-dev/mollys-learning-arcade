@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -92,4 +93,9 @@ export class RecordQuizAttemptDto {
   @IsNumber()
   @Min(0)
   durationMs!: number
+}
+
+export class UpdateReadAloudDto {
+  @IsBoolean()
+  enabled!: boolean
 }

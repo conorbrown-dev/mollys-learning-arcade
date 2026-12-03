@@ -59,14 +59,14 @@ function ChoiceBoard({ choices, selected, disabled, onSelect }: { choices: reado
         {choice.visual && <span className="lesson-choice-visual" aria-hidden="true">{choice.visual}</span>}
         <span className={choice.visual ? "lesson-choice-label" : undefined}>{choice.label}</span>
       </button>
-      {choice.audioText && <button type="button" className="choice-speaker" onClick={() => { stopSpeaking(); void speak(choice.audioText!); }} aria-label={`Hear ${choice.label}`}>🔊</button>}
+      {choice.audioText && <button type="button" className="choice-speaker" onClick={() => { stopSpeaking(); void speak(choice.audioText!, { requested: true }); }} aria-label={`Hear ${choice.label}`}>🔊</button>}
     </div>)}</div>
   </fieldset>;
 }
 
 function CardWorkspace({ cards, answer, disabled, onChange, wordAudioText }: { cards: readonly string[]; answer: readonly string[]; disabled: boolean; onChange: (answer: string[]) => void; wordAudioText?: string }): JSX.Element {
   return <section className="lesson-card-workspace" aria-label="Build the word">
-    {wordAudioText && <button className="secondary word-audio-button" type="button" onClick={() => { stopSpeaking(); void speak(wordAudioText); }}>🔊 Hear the word</button>}
+    {wordAudioText && <button className="secondary word-audio-button" type="button" onClick={() => { stopSpeaking(); void speak(wordAudioText, { requested: true }); }}>🔊 Hear the word</button>}
     <div className="word-slots" aria-live="polite">{cards.map((_, index) => <span key={index}>{answer[index] ?? "_"}</span>)}</div>
     <div className="letter-card-bank">{cards.map((card, index) => {
       const cardKey = `${card}-${index}`;
@@ -218,7 +218,7 @@ export function KindergartenLessonActivity({ activity, position, length, result,
       headingId="lesson-prompt"
       className="lesson-prompt-row"
       speakerLabel="Replay directions"
-      onSpeak={() => { stopSpeaking(); void speak(activity.narration); }}
+      onSpeak={() => { stopSpeaking(); void speak(activity.narration, { requested: true }); }}
       between={presentation.kind === "CONTROLLED_TEXT" ? <ControlledTextPassage text={presentation.text} /> : undefined}
     />
 

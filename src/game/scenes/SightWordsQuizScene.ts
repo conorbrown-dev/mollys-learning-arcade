@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 
+import { isReadAloudOn } from "../../quiz/readAloud";
 import { warmSpeech } from "../../quiz/speech";
 import { sightWords, type SightWord } from "../data/sightWords";
 import { recordSightWordAttempt, RESPONSE_THRESHOLD_MS } from "../settings/sightWordSettings";
@@ -100,8 +101,8 @@ export class SightWordsQuizScene extends Phaser.Scene {
     this.isAwaitingChoice = false;
     this.setActionButtonsVisible(false);
     const nextWord = this.words[0];
-    void warmSpeech([getCorrectionPrompt(word)]).then(async () => {
-      if (!this.finished && nextWord) await warmSpeech([getCorrectionPrompt(nextWord)]);
+    void warmSpeech([getCorrectionPrompt(word)], { requested: true }).then(async () => {
+      if (!this.finished && nextWord) await warmSpeech([getCorrectionPrompt(nextWord)], { requested: true });
     });
     this.timerFill?.setDisplaySize(0, 16).setFillStyle(0x45f6e5);
     this.timerText?.setText("");
@@ -109,7 +110,7 @@ export class SightWordsQuizScene extends Phaser.Scene {
     this.wordText?.setText(word).setAlpha(0).setScale(0.8);
     this.setFallbackWord(word, "#ffe45c");
     this.tweens.add({ targets: this.wordText, alpha: 1, scale: 1, duration: 240, ease: "Back.Out" });
-    this.setStatus("Read the word aloud when you hear the prompt.", "#c5b5df");
+    this.setStatus(isReadAloudOn() ? "Read the word aloud when you hear the prompt." : "Read the word aloud.", "#c5b5df");
     await this.audio.speakPhrase("Read the word aloud.");
     if (this.finished || this.currentWord !== word) return;
     if (!await this.requestMicrophone()) { this.setStatus("Please allow microphone access to practice sight words.", "#ffb86b"); return; }
@@ -166,7 +167,8 @@ export class SightWordsQuizScene extends Phaser.Scene {
       this.audio.playIncorrectFeedback();
       this.time.delayedCall(350, () => {
         if (!this.finished && this.isAwaitingChoice && this.currentWord === word && this.attemptId === attemptId) {
-          void this.audio.speakPhrase(getCorrectionPrompt(word));
+          // Hearing a missed word said correctly is the lesson, so it plays even with read-aloud off.
+          void this.audio.speakPhrase(getCorrectionPrompt(word), { requested: true });
         }
       });
     }

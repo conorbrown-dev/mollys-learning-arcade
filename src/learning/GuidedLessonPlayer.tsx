@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { useEffect, useRef } from "react";
 
+import { isReadAloudOn } from "../quiz/readAloud";
 import { speak, stopSpeaking } from "../quiz/speech";
 import starshipWindowUrl from "./assets/guided-lesson-starship-window.png";
 import type { LessonPlanActivity, LessonPlanView } from "./learningApplication";
@@ -133,13 +134,15 @@ class GuidedLessonScene extends Phaser.Scene {
     this.render();
     if (isClosingInitialOverlay) this.playNarration();
   }
-  private toggleNarration(): void { if (this.isNarrating) { stopSpeaking(); this.isNarrating = false; this.render(); return; } this.playNarration(); }
-  private playNarration(): void {
+  private toggleNarration(): void { if (this.isNarrating) { stopSpeaking(); this.isNarrating = false; this.render(); return; } this.playNarration(true); }
+  /** requested: the student pressed play; otherwise this is the automatic read-aloud. */
+  private playNarration(requested = false): void {
     const step = this.steps[this.stepIndex];
     if (!step) return;
+    if (!requested && !isReadAloudOn()) return;
     stopSpeaking(); this.isNarrating = true; this.render();
     const day = this.plan.days[0];
-    void speak(`${day?.title ?? this.plan.title}. ${step.title}. ${step.directions.join(" ")}`).finally(() => {
+    void speak(`${day?.title ?? this.plan.title}. ${step.title}. ${step.directions.join(" ")}`, { requested: true }).finally(() => {
       if (!this.sys.isActive()) return;
       this.isNarrating = false; this.render();
     });

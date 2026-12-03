@@ -4,6 +4,7 @@ import { gradeLabel, type CurriculumGrade, type CurriculumSubject } from "../gam
 import { clearStudentSession, isStudentSession, loadStudentSession, saveStudentSession, studentApi, type StudentSession } from "../game/utils/studentSession";
 import { speakOnHover, stopSpeaking, warmSpeech } from "./speech";
 import { LearningApp } from "../learning/LearningApp";
+import { ReadAloudToggle } from "../learning/ReadAloudToggle";
 import { ThemePicker } from "../learning/ThemePicker";
 import { useLearningTheme } from "../learning/learningTheme";
 import { scienceRoute, scienceStory } from "../learning/science/scienceStories";
@@ -197,7 +198,7 @@ export function QuizApp(): JSX.Element | null {
   return <main className="learning-app arcade-app" data-theme={theme}><section className="learning-shell">
     <header className="learning-topbar">
       {screen === "games" ? <button className="learning-home-button" onClick={close}><span aria-hidden="true">←</span> Home</button> : <span className="arcade-brand">Molly's Learning Arcade</span>}
-      <ThemePicker theme={theme} onChange={setTheme} />
+      <div className="topbar-tools"><ThemePicker theme={theme} onChange={setTheme} /><ReadAloudToggle /></div>
       {screen === "home" && <button className="learning-nav-button" onClick={signOut}>Sign out</button>}
     </header>
     {(screen === "home" || screen === "games") && noticeCard}

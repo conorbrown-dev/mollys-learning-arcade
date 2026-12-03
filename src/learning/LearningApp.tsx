@@ -24,6 +24,7 @@ import { coreCourseRoadmap } from "./coreCourseRoadmaps";
 import { KindergartenLessonActivity } from "./KindergartenLessonActivity";
 import { GuidedLessonPlayer } from "./GuidedLessonPlayer";
 import { QuestionPrompt } from "./QuestionPrompt";
+import { ReadAloudToggle } from "./ReadAloudToggle";
 import { ThemePicker } from "./ThemePicker";
 import { earnRound, updatePass, useGamePass } from "../quiz/gamePass";
 import { useLearningTheme } from "./learningTheme";
@@ -592,7 +593,7 @@ function LessonPlanScreen({
         <h1>{plan.title}</h1>
         <button
           className="speaker-button"
-          onClick={() => void speak(spokenOverview)}
+          onClick={() => void speak(spokenOverview, { requested: true })}
           aria-label="Listen to lesson overview"
         >
           🔊
@@ -1644,7 +1645,10 @@ export function LearningApp(): JSX.Element {
           >
             <span aria-hidden="true">←</span> Home
           </button>
-          {!sciencePage && <ThemePicker theme={theme} onChange={setTheme} />}
+          <div className="topbar-tools">
+            {!sciencePage && <ThemePicker theme={theme} onChange={setTheme} />}
+            <ReadAloudToggle />
+          </div>
           <nav aria-label="Learning navigation">
             <button
               className="learning-nav-button"
@@ -1825,6 +1829,7 @@ export function LearningApp(): JSX.Element {
                 void speak(
                   session.question.accessibility.spokenPrompt ??
                     session.question.prompt.text,
+                  { requested: true },
                 )
               }
               className="prompt"
@@ -1997,10 +2002,10 @@ export function LearningApp(): JSX.Element {
                       disabled={Boolean(result)}
                       key={choice.id}
                       onPointerEnter={() =>
-                        void speak(phonemeChoiceAudio(choice.label))
+                        void speak(phonemeChoiceAudio(choice.label), { requested: true })
                       }
                       onFocus={() =>
-                        void speak(phonemeChoiceAudio(choice.label))
+                        void speak(phonemeChoiceAudio(choice.label), { requested: true })
                       }
                       onClick={() => choosePhoneme(choice.label)}
                       aria-label={`Choose ${choice.label}`}

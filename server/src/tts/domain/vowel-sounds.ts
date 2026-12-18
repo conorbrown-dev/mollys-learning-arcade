@@ -18,11 +18,11 @@ export interface VowelSound {
 }
 
 export const VOWEL_SOUNDS: readonly VowelSound[] = [
-  { id: "short-a", label: "Short a", example: "apple", spelling: "aaa" },
-  { id: "short-e", label: "Short e", example: "egg", spelling: "ehh" },
-  { id: "short-i", label: "Short i", example: "fish", spelling: "ihh" },
-  { id: "short-o", label: "Short o", example: "octopus", spelling: "ahh" },
-  { id: "short-u", label: "Short u", example: "umbrella", spelling: "uhh" },
+  { id: "short-a", label: "Short a", example: "apple", spelling: "aa" },
+  { id: "short-e", label: "Short e", example: "egg", spelling: "eh" },
+  { id: "short-i", label: "Short i", example: "fish", spelling: "ih" },
+  { id: "short-o", label: "Short o", example: "octopus", spelling: "ah" },
+  { id: "short-u", label: "Short u", example: "umbrella", spelling: "uh" },
   { id: "long-a", label: "Long a", example: "cake", spelling: "ay" },
   { id: "long-e", label: "Long e", example: "tree", spelling: "ee" },
   { id: "long-i", label: "Long i", example: "kite", spelling: "eye" },

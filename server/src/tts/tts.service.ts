@@ -1,11 +1,11 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { spokenText } from "./domain/pronunciation";
-import { readMp3 } from "./domain/mp3";
+import { readMp3, trimMp3 } from "./domain/mp3";
 import type { SpeechClip } from "./domain/speech-clip";
 import { splitAtVowelSounds, vowelSound, type SpeechPart, type VowelSound } from "./domain/vowel-sounds";
 import { paidVoiceSettingsFrom, type PaidVoiceSettings } from "./domain/voice-settings";
-import { ElevenLabsClient } from "./infrastructure/elevenlabs.client";
+import { ElevenLabsClient, type RecordedSpeech } from "./infrastructure/elevenlabs.client";
 import { PiperSynthesizer } from "./infrastructure/piper.synthesizer";
 import { PronunciationDictionary } from "./infrastructure/pronunciation-dictionary";
 import { TtsClipRepository } from "./infrastructure/tts-clip.repository";
@@ -94,11 +94,13 @@ export class TtsService {
     const key = soundKey(settings, sound);
     const saved = await this.clips.find(key);
     if (saved) return saved;
-    const sent = `${sound.spelling.charAt(0).toUpperCase()}${sound.spelling.slice(1)}.`;
+    // No capital or full stop, so the voice says the sound flatly rather than as an exclamation.
+    const sent = sound.spelling;
     if (!mayRecordPaidVoice || !(await this.withinDailyBudget(settings, sent))) return undefined;
 
-    const clip = await this.elevenLabs.synthesize(sent, sent, settings);
-    if (!clip) return undefined;
+    const recorded = await this.elevenLabs.synthesize(sent, sent, settings, SOUND_DELIVERY);
+    if (!recorded) return undefined;
+    const clip = shortSound(recorded);
     await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text: `${sound.id}: ${sent}`, billedCharacters: sent.length }, clip);
     return clip;
   }
@@ -142,9 +144,30 @@ export function clipKey(settings: PaidVoiceSettings, text: string): string {
     .digest("hex");
 }
 
-/** A library sound is saved once per voice and spelling, apart from ordinary speech. */
+/** A sound said alone: as steady as the voice allows, and a little quicker than reading. */
+const SOUND_DELIVERY = { stability: 1, speed: 1.1 } as const;
+/** Kept around the voiced part so the start and end of the sound are not clipped. */
+const SOUND_LEAD_IN_SECONDS = 0.02;
+const SOUND_TAIL_SECONDS = 0.05;
+/** The longest a single sound may play; a vowel said alone needs no more. */
+export const MAX_SOUND_SECONDS = 0.6;
+
+/** Cuts the silence around a recorded sound and keeps it short. */
+function shortSound(recorded: RecordedSpeech): SpeechClip {
+  const mp3 = recorded.mimeType === "audio/mpeg" ? readMp3(recorded.audio) : undefined;
+  if (!mp3) return { audio: recorded.audio, mimeType: recorded.mimeType, wordStarts: [0] };
+  const from = Math.max(0, (recorded.voicedFrom ?? 0) - SOUND_LEAD_IN_SECONDS);
+  const to = Math.min(recorded.voicedTo !== undefined ? recorded.voicedTo + SOUND_TAIL_SECONDS : mp3.seconds, from + MAX_SOUND_SECONDS);
+  return { audio: trimMp3(mp3, from, to), mimeType: "audio/mpeg", wordStarts: [0] };
+}
+
+/**
+ * A library sound is saved once per voice, spelling and way of saying it,
+ * apart from ordinary speech. Bump the delivery tag to record them all again.
+ */
+const SOUND_DELIVERY_TAG = "short-flat-v2";
 export function soundKey(settings: PaidVoiceSettings, sound: VowelSound): string {
-  return clipKey(settings, `\u0000vowel-sound\u0000${sound.id}\u0000${sound.spelling}`);
+  return clipKey(settings, `\u0000vowel-sound\u0000${SOUND_DELIVERY_TAG}\u0000${sound.id}\u0000${sound.spelling}`);
 }
 
 function roundSeconds(seconds: number): number {

@@ -1,5 +1,5 @@
 import { ServiceUnavailableException } from "@nestjs/common";
-import { TtsService, clipKey, soundKey } from "./tts.service";
+import { MAX_SOUND_SECONDS, TtsService, clipKey, soundKey } from "./tts.service";
 import { FRAME_SECONDS, fakeMp3 } from "./testing/fake-mp3";
 import { vowelSound } from "./domain/vowel-sounds";
 import { PronunciationDictionary } from "./infrastructure/pronunciation-dictionary";
@@ -67,9 +67,24 @@ describe("TtsService", () => {
     const settings = paidVoiceSettingsFrom(process.env)!;
     const { service, elevenLabs, clips } = setup({ recorded: { audio: fakeMp3(3), mimeType: "audio/mpeg", wordStarts: [0] } });
     await service.vowelSoundClip("short-i", true);
-    expect(elevenLabs.synthesize).toHaveBeenCalledWith("Ihh.", "Ihh.", expect.anything());
-    expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: soundKey(settings, vowelSound("short-i")!), billedCharacters: 4 }), expect.anything());
+    expect(elevenLabs.synthesize).toHaveBeenCalledWith("ih", "ih", expect.anything(), expect.objectContaining({ stability: 1 }));
+    expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: soundKey(settings, vowelSound("short-i")!), billedCharacters: 2 }), expect.anything());
     await expect(service.vowelSoundClip("short-i", false)).resolves.toBeUndefined();
+  });
+
+  it("cuts the silence around a recorded sound and keeps it short", async () => {
+    const { service, clips } = setup({ recorded: { audio: fakeMp3(60), mimeType: "audio/mpeg", wordStarts: [0], voicedFrom: 0.3, voicedTo: 0.5 } });
+    const clip = await service.vowelSoundClip("long-e", true);
+    const frames = clip!.audio.length / 208;
+    // 0.28 s to 0.55 s is frames 10 to 21.
+    expect(frames).toBe(12);
+    expect(clips.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ audio: clip!.audio }));
+  });
+
+  it("never keeps more than the longest single sound", async () => {
+    const { service } = setup({ recorded: { audio: fakeMp3(100), mimeType: "audio/mpeg", wordStarts: [0], voicedFrom: 0.1, voicedTo: 2 } });
+    const clip = await service.vowelSoundClip("long-o", true);
+    expect((clip!.audio.length / 208) * FRAME_SECONDS).toBeLessThanOrEqual(MAX_SOUND_SECONDS + 2 * FRAME_SECONDS);
   });
 
   it("records the whole sentence when the parts cannot be joined", async () => {

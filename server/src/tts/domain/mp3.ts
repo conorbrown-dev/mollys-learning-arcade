@@ -13,6 +13,10 @@ const SAMPLE_RATES = { 3: [44_100, 48_000, 32_000], 2: [22_050, 24_000, 16_000],
 export interface Mp3Audio {
   /** The audio frames only, ready to be joined to other frames of the same kind. */
   frames: Buffer;
+  /** Where each frame starts in `frames`, in bytes. */
+  frameOffsets: number[];
+  /** Sound samples in each frame. */
+  samplesPerFrame: number;
   sampleRate: number;
   /** How long the audio plays, in seconds. */
   seconds: number;
@@ -79,5 +83,20 @@ export function readMp3(data: Buffer): Mp3Audio | undefined {
     kept.push(frame);
   }
   if (!sampleRate || kept.length === 0) return undefined;
-  return { frames: Buffer.concat(kept), sampleRate, seconds: samples / sampleRate };
+  const frameOffsets: number[] = [];
+  kept.reduce((offset, frame) => { frameOffsets.push(offset); return offset + frame.length; }, 0);
+  return { frames: Buffer.concat(kept), frameOffsets, samplesPerFrame: samples / kept.length, sampleRate, seconds: samples / sampleRate };
+}
+
+/**
+ * Keeps only the frames that play between two times, so a recording of one
+ * sound has no silence before or after it. Frames are about 26 ms each.
+ */
+export function trimMp3(audio: Mp3Audio, fromSeconds: number, toSeconds: number): Buffer {
+  const frameSeconds = audio.samplesPerFrame / audio.sampleRate;
+  const count = audio.frameOffsets.length;
+  const first = Math.min(count - 1, Math.max(0, Math.floor(fromSeconds / frameSeconds)));
+  const last = Math.min(count - 1, Math.max(first, Math.ceil(toSeconds / frameSeconds) - 1));
+  const end = last + 1 < count ? audio.frameOffsets[last + 1] : audio.frames.length;
+  return audio.frames.subarray(audio.frameOffsets[first], end);
 }

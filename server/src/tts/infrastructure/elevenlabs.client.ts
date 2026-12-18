@@ -8,7 +8,20 @@ const REQUEST_TIMEOUT_MS = 20_000;
 
 interface TimestampResponse {
   audio_base64?: unknown;
-  alignment?: { characters?: unknown; character_start_times_seconds?: unknown } | null;
+  alignment?: { characters?: unknown; character_start_times_seconds?: unknown; character_end_times_seconds?: unknown } | null;
+}
+
+/** How to say a single sound: flatter and quicker than reading a sentence. */
+export interface DeliveryOverrides {
+  /** Higher is steadier and less emotional (0 to 1). */
+  stability?: number;
+  speed?: number;
+}
+
+/** A recording, with when the voice starts and stops making sound, when ElevenLabs reports it. */
+export interface RecordedSpeech extends SpeechClip {
+  voicedFrom?: number;
+  voicedTo?: number;
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -28,7 +41,7 @@ export class ElevenLabsClient {
    * Records `sent`, which may respell a few sounds but always has the same
    * length as `shown`, so its timings line up with the words on screen.
    */
-  async synthesize(shown: string, sent: string, settings: PaidVoiceSettings): Promise<SpeechClip | undefined> {
+  async synthesize(shown: string, sent: string, settings: PaidVoiceSettings, delivery: DeliveryOverrides = {}): Promise<RecordedSpeech | undefined> {
     const url = `${API_ROOT}/text-to-speech/${encodeURIComponent(settings.voiceId)}/with-timestamps?output_format=${OUTPUT_FORMAT}`;
     try {
       const response = await fetch(url, {
@@ -39,7 +52,7 @@ export class ElevenLabsClient {
           model_id: settings.modelId,
           // Only the v2.5 models take a language; older models reject the field.
           ...(settings.modelId.endsWith("_v2_5") ? { language_code: "en" } : {}),
-          voice_settings: { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: settings.speed },
+          voice_settings: { stability: delivery.stability ?? 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: delivery.speed ?? settings.speed },
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -54,7 +67,11 @@ export class ElevenLabsClient {
       const wordStarts = isStringArray(characters) && isNumberArray(starts) && characters.join("") === sent && sent.length === shown.length
         ? wordStartsFromAlignment(shown, { characters: [...shown], characterStartTimesSeconds: starts })
         : [];
-      return { audio: Buffer.from(body.audio_base64, "base64"), mimeType: "audio/mpeg", wordStarts };
+      const ends = body.alignment?.character_end_times_seconds;
+      const voiced = isNumberArray(starts) && isNumberArray(ends) && starts.length > 0 && ends.length === starts.length
+        ? { voicedFrom: Math.min(...starts), voicedTo: Math.max(...ends) }
+        : {};
+      return { audio: Buffer.from(body.audio_base64, "base64"), mimeType: "audio/mpeg", wordStarts, ...voiced };
     } catch (error) {
       this.logger.warn(`ElevenLabs speech failed (${error instanceof Error ? error.name : "unknown"}); using the free voice.`);
       return undefined;

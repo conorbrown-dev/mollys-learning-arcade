@@ -1,5 +1,5 @@
 import { FRAME_SECONDS, fakeMp3 } from "../testing/fake-mp3";
-import { readMp3 } from "./mp3";
+import { readMp3, trimMp3 } from "./mp3";
 
 describe("readMp3", () => {
   it("finds the audio frames and how long they play", () => {
@@ -17,5 +17,14 @@ describe("readMp3", () => {
 
   it("returns nothing for data that is not MP3", () => {
     expect(readMp3(Buffer.from("not audio"))).toBeUndefined();
+  });
+});
+
+describe("trimMp3", () => {
+  it("keeps only the frames that play between two times", () => {
+    const audio = readMp3(fakeMp3(20))!;
+    expect(trimMp3(audio, 0.1, 0.2).length / 208).toBe(5);
+    expect(trimMp3(audio, 0, 99).length).toBe(audio.frames.length);
+    expect(trimMp3(audio, 99, 100).length / 208).toBe(1);
   });
 });

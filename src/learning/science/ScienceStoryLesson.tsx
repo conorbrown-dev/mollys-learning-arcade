@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { speak, speakOnHover, stopSpeaking } from "../../quiz/speech";
+import { ReadAlongText } from "../ReadAlongText";
 import { scienceArt } from "./scienceArt";
 import {
   claimResult,
@@ -127,8 +128,8 @@ function ScienceComic({ story }: { story: ScienceStory }): JSX.Element {
         <div className="science-panel-scene" aria-hidden="true">
           {panel.scene.map((picture, index) => <span key={`${picture}-${index}`}>{picture}</span>)}
         </div>
-        <p className="science-caption">{panel.caption}</p>
-        {panel.bubble && <p className="science-bubble">{panel.bubble}</p>}
+        <p className="science-caption"><ReadAlongText text={panel.caption} /></p>
+        {panel.bubble && <p className="science-bubble"><ReadAlongText text={panel.bubble} /></p>}
         {panel.word && <p className="science-word"><span>Science word</span> {panel.word}</p>}
       </article>
 

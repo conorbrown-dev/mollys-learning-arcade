@@ -49,6 +49,8 @@ model Student {
   assignedSubjects CurriculumSubject[] @default([])
   curriculumLevels Json              @default("{}")
   readAloud        Boolean @default(true)
+  easyReading      Boolean @default(false)
+  readingRuler     Boolean @default(false)
   createdAt        DateTime @default(now())
 
   wordAttempts WordAttempt[]

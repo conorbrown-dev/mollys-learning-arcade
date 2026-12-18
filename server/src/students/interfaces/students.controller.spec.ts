@@ -31,4 +31,13 @@ describe("StudentsController", () => {
     expect(students.updateReadAloud).toHaveBeenCalledWith("student-1", false);
     expect(() => controller.updateReadAloud(student, "student-2", { enabled: true })).toThrow(ForbiddenException);
   });
+
+  it("changes easy reading only for the authenticated student", () => {
+    const students = { updateReadingSupport: jest.fn() } as unknown as StudentsService;
+    const controller = new StudentsController(students);
+
+    controller.updateReadingSupport(student, "student-1", { easyReading: true });
+    expect(students.updateReadingSupport).toHaveBeenCalledWith("student-1", { easyReading: true, readingRuler: undefined });
+    expect(() => controller.updateReadingSupport(student, "student-2", { readingRuler: true })).toThrow(ForbiddenException);
+  });
 });

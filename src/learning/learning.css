@@ -2144,3 +2144,196 @@
   .learning-confetti { display: none; }
   .learning-continue-button::before { width: 100%; animation: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Easy reading                                                        */
+/* ------------------------------------------------------------------ */
+/*
+ * A student's own switch for text that is easier to read, for example with
+ * dyslexia. The flag sits on <html> so every rem-sized piece of text grows
+ * together. It changes how text looks, never what a page does:
+ *  - Lexend, a font made for reading fluency, for everything;
+ *  - bigger text, more space between letters, words and lines, shorter lines;
+ *  - lessons sit on soft cream paper, and the page behind them is one calm
+ *    colour, so text never sits on busy comic art;
+ *  - the word being read aloud lights up (ReadAlongText);
+ *  - an optional reading ruler (ReadingRuler).
+ * Theme colours, inked outlines and the comic shapes all stay.
+ */
+
+:root[data-easy-reading="on"]:has(.learning-app) { font-size: 118.75%; }
+
+:root[data-easy-reading="on"] .learning-app {
+  --l-read: "Lexend Variable", "Lexend", "Andika", "Century Gothic", system-ui, sans-serif;
+  --l-display: var(--l-read);
+  background: var(--l-bg);
+  line-height: 1.75;
+}
+:root[data-easy-reading="on"] .learning-app * {
+  letter-spacing: 0.04em;
+  word-spacing: 0.14em;
+}
+/* No art behind the text. */
+:root[data-easy-reading="on"] .learning-app::before,
+:root[data-easy-reading="on"] .learning-app::after,
+:root[data-easy-reading="on"] .learning-app .learning-shell::before,
+:root[data-easy-reading="on"] .learning-app .learning-shell::after { content: none; }
+:root[data-easy-reading="on"] .learning-shell h1 { text-shadow: none; }
+
+/* Lessons are soft cream paper in every theme. */
+:root[data-easy-reading="on"] .learning-app :is(.learning-question, .kindergarten-lesson, .science-lesson) {
+  --l-surface: #fdf8ec;
+  --l-sunken: #f7f0de;
+  --l-sky-soft: #f9f2e2;
+  --l-line: #e3d7ba;
+  --l-line-strong: #c9b88e;
+  color: var(--l-ink);
+}
+/* Galaxy's lessons are dark; on cream paper they use the light palette's ink and calm colours. */
+:root[data-easy-reading="on"] .learning-app[data-theme="galaxy"] :is(.learning-question, .kindergarten-lesson, .science-lesson) {
+  color-scheme: light;
+  --l-ink: #22264b;
+  --l-ink-soft: #3f4470;
+  --l-muted: #5d6290;
+  --l-heading: #3d1d94;
+  --l-accent: #0e7a68;
+  --l-accent-strong: #0b6656;
+  --l-accent-deep: #074c40;
+  --l-accent-soft: #dff5f0;
+  --l-accent-line: #8fd3c6;
+  --l-on-accent: #ffffff;
+  --l-warm: #b4400b;
+  --l-warm-soft: #ffe8d9;
+  --l-sky-ink: #0b5c8a;
+  --l-sky-line: #bfe3ff;
+  --l-continue-fg: #074c40;
+  --l-fill-a: #ffe58a;
+  --l-fill-b: #9fe3d6;
+  --l-caution-bg: #fff4d1;
+  --l-caution-line: #f3cf6b;
+  --l-caution-ink: #6b4a00;
+  --l-caution-hover: #f5e4b6;
+  --l-caution-hover-line: #d9bf74;
+  --l-success-bg: #e3f9ec;
+  --l-success-line: #8fdcb0;
+  --l-success-ink: #136b3d;
+  --l-error-bg: #fbefe9;
+  --l-error-line: #e6c4b6;
+  --l-error-ink: #7a321f;
+  --l-outline: #22264b;
+  --l-title-shadow: transparent;
+  --l-visual-ink: #c98a00;
+  --l-visual-shadow: #8a6a00;
+}
+
+/* Calm text panels: no halftone dots under the science story. */
+:root[data-easy-reading="on"] .science-panel { background: var(--l-sky-soft); }
+:root[data-easy-reading="on"] .science-caption { background: var(--l-surface); color: var(--l-ink); }
+
+/* Text to read: roomy lines that are not too long. */
+:root[data-easy-reading="on"] .learning-app :is(
+  .question-statement p,
+  .controlled-sentence.is-passage,
+  .science-caption,
+  .science-bubble,
+  .tutor-panel p,
+  .lesson-feedback p,
+  .lesson-hint,
+  .learning-shell .feedback,
+  .learning-card-note,
+  .learning-intro,
+  .lesson-day-content p,
+  .lesson-activity li
+) {
+  max-width: 30em;
+  line-height: 1.8;
+}
+:root[data-easy-reading="on"] .learning-app :is(.question-callout h1, .learning-question .question-callout h1, .kindergarten-lesson .question-callout h1) {
+  max-width: 22em;
+  font-weight: 600;
+  line-height: 1.45;
+}
+:root[data-easy-reading="on"] .learning-app :is(.lesson-model-text, .controlled-sentence) {
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  word-spacing: 0.3em;
+  line-height: 1.5;
+}
+:root[data-easy-reading="on"] .learning-app .controlled-sentence.is-passage {
+  font-weight: 400;
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.4rem);
+  letter-spacing: 0.04em;
+  word-spacing: 0.16em;
+}
+
+/* The word being read aloud. */
+.read-along-word {
+  border-radius: 0.2em;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+.read-along-word[data-reading="true"] {
+  background: #b9e3ff;
+  box-shadow: 0 0 0 0.1em #b9e3ff;
+  color: #1b1d33;
+  text-decoration: underline 0.12em #0b5c8a;
+  text-underline-offset: 0.18em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .read-along-word { transition: none; }
+}
+
+/* The top bar switches. */
+.easy-reading-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.learning-shell .easy-reading-toggle {
+  --btn-bg: var(--l-surface);
+  --btn-fg: var(--l-ink);
+  --btn-border: var(--l-line);
+  --btn-hover: var(--l-accent-soft);
+  --btn-hover-border: var(--l-accent);
+  --btn-press: transparent;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.learning-shell .easy-reading-toggle[aria-pressed="true"] {
+  --btn-bg: var(--l-accent-soft);
+  --btn-border: var(--l-accent);
+}
+
+/* The reading ruler: one clear line, everything else dimmed. Taps go straight through. */
+.reading-ruler {
+  --ruler-h: 3.6rem;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.reading-ruler-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgb(18 16 32 / 58%);
+}
+.reading-ruler-shade.is-above {
+  top: 0;
+  height: max(0px, calc(var(--ruler-y) - var(--ruler-h) / 2));
+}
+.reading-ruler-shade.is-below {
+  top: calc(var(--ruler-y) + var(--ruler-h) / 2);
+  bottom: 0;
+}
+.reading-ruler-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--ruler-y) - var(--ruler-h) / 2);
+  height: var(--ruler-h);
+  border-block: 3px solid #ffd84d;
+}

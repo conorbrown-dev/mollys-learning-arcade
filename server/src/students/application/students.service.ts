@@ -74,6 +74,16 @@ export class StudentsService {
     return this.toPublicStudent(student);
   }
 
+  /** Saves the student's easy reading choices (and the reading ruler inside it) so they follow them to any device. */
+  async updateReadingSupport(studentId: string, settings: { easyReading?: boolean; readingRuler?: boolean }) {
+    await this.findStudent(studentId);
+    const data: { easyReading?: boolean; readingRuler?: boolean } = {};
+    if (settings.easyReading !== undefined) data.easyReading = settings.easyReading;
+    if (settings.readingRuler !== undefined) data.readingRuler = settings.readingRuler;
+    const student = await this.prisma.student.update({ where: { id: studentId }, data });
+    return this.toPublicStudent(student);
+  }
+
   /** Lets a parent or teacher open timed free play with the same code that changes grade levels. */
   async verifyAdultCode(studentId: string, verificationCode: string) {
     await this.findStudent(studentId);
@@ -117,14 +127,14 @@ export class StudentsService {
     return student;
   }
 
-  private toSession(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown; readAloud?: boolean }) {
+  private toSession(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown; readAloud?: boolean; easyReading?: boolean; readingRuler?: boolean }) {
     return {
       token: this.tokens.issue(student.id, student.username),
       student: this.toPublicStudent(student)
     };
   }
 
-  private toPublicStudent(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown; readAloud?: boolean }) {
+  private toPublicStudent(student: { id: string; username: string; grade: unknown; assignedSubjects: unknown; curriculumLevels?: unknown; readAloud?: boolean; easyReading?: boolean; readingRuler?: boolean }) {
     return {
       id: student.id,
       username: student.username,
@@ -132,6 +142,8 @@ export class StudentsService {
       subjects: student.assignedSubjects
       , curriculumLevels: student.curriculumLevels ?? { ELA: student.grade, MATH: student.grade }
       , readAloud: student.readAloud ?? true
+      , easyReading: student.easyReading ?? false
+      , readingRuler: student.readingRuler ?? false
     };
   }
 }

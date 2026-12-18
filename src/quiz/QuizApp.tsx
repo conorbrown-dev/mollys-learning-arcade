@@ -5,6 +5,8 @@ import { clearStudentSession, isStudentSession, loadStudentSession, saveStudentS
 import { speakOnHover, stopSpeaking, warmSpeech } from "./speech";
 import { LearningApp } from "../learning/LearningApp";
 import { ReadAloudToggle } from "../learning/ReadAloudToggle";
+import { EasyReadingToggle } from "../learning/EasyReadingToggle";
+import { useEasyReadingPage } from "./readingSupport";
 import { ThemePicker } from "../learning/ThemePicker";
 import { useLearningTheme } from "../learning/learningTheme";
 import { scienceRoute, scienceStory } from "../learning/science/scienceStories";
@@ -31,6 +33,7 @@ export function QuizApp(): JSX.Element | null {
   const navigate = useNavigate();
   const [screen, setScreen] = useState<Screen>("home");
   const [theme, setTheme] = useLearningTheme();
+  useEasyReadingPage();
   const [session, setSession] = useState<StudentSession | null>(loadStudentSession());
   // Demo mode keeps every game open; a signed-in student earns rounds by finishing lessons.
   const studentId = session && !session.demo ? session.student.id : null;
@@ -198,7 +201,7 @@ export function QuizApp(): JSX.Element | null {
   return <main className="learning-app arcade-app" data-theme={theme}><section className="learning-shell">
     <header className="learning-topbar">
       {screen === "games" ? <button className="learning-home-button" onClick={close}><span aria-hidden="true">←</span> Home</button> : <span className="arcade-brand">Molly's Learning Arcade</span>}
-      <div className="topbar-tools"><ThemePicker theme={theme} onChange={setTheme} /><ReadAloudToggle /></div>
+      <div className="topbar-tools"><ThemePicker theme={theme} onChange={setTheme} /><ReadAloudToggle /><EasyReadingToggle /></div>
       {screen === "home" && <button className="learning-nav-button" onClick={signOut}>Sign out</button>}
     </header>
     {(screen === "home" || screen === "games") && noticeCard}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { splitPrompt } from "./promptParts";
+import { ReadAlongText } from "./ReadAlongText";
 
 const LABEL_ICONS: Record<string, string> = { Read: "📖", Listen: "👂", Look: "👀" };
 
@@ -24,7 +25,7 @@ export function QuestionPrompt({ text, headingId, speakerLabel, onSpeak, classNa
   const callout = (
     <div className={`question-callout ${className ?? ""}`.trim()}>
       <span className="question-callout-icon" aria-hidden="true">{asksQuestion ? "?" : "★"}</span>
-      <h1 id={headingId}>{question}</h1>
+      <h1 id={headingId}><ReadAlongText text={question} /></h1>
       <button className="speaker-button" type="button" onClick={onSpeak} aria-label={speakerLabel}>
         🔊
       </button>
@@ -40,7 +41,7 @@ export function QuestionPrompt({ text, headingId, speakerLabel, onSpeak, classNa
               <span aria-hidden="true">{LABEL_ICONS[label] ?? "📖"}</span> {label}
             </span>
           )}
-          {statement && <p>{statement}</p>}
+          {statement && <p><ReadAlongText text={statement} /></p>}
         </div>
       )}
       {asksQuestion ? <>{between}{callout}</> : <>{callout}{between}</>}

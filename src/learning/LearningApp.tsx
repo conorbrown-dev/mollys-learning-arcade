@@ -25,6 +25,9 @@ import { KindergartenLessonActivity } from "./KindergartenLessonActivity";
 import { GuidedLessonPlayer } from "./GuidedLessonPlayer";
 import { QuestionPrompt } from "./QuestionPrompt";
 import { ReadAloudToggle } from "./ReadAloudToggle";
+import { EasyReadingToggle } from "./EasyReadingToggle";
+import { ReadAlongText } from "./ReadAlongText";
+import { ReadingRuler } from "./ReadingRuler";
 import { ThemePicker } from "./ThemePicker";
 import { earnRound, updatePass, useGamePass } from "../quiz/gamePass";
 import { useLearningTheme } from "./learningTheme";
@@ -34,6 +37,7 @@ import { loadScienceScores, scoreStars, type ScienceScore } from "./science/scie
 import "@fontsource/andika/400.css";
 import "@fontsource/andika/700.css";
 import "@fontsource-variable/fredoka/wght.css";
+import "@fontsource-variable/lexend/wght.css";
 import "./learning.css";
 
 type ProgressAttempt = {
@@ -590,7 +594,7 @@ function LessonPlanScreen({
         {plan.subject.toUpperCase()}
       </p>
       <div className="prompt">
-        <h1>{plan.title}</h1>
+        <h1><ReadAlongText text={plan.title} /></h1>
         <button
           className="speaker-button"
           onClick={() => void speak(spokenOverview, { requested: true })}
@@ -599,7 +603,7 @@ function LessonPlanScreen({
           🔊
         </button>
       </div>
-      <p className="learning-card-note">{plan.summary}</p>
+      <p className="learning-card-note reading-text"><ReadAlongText text={plan.summary} /></p>
       <section
         className="lesson-materials"
         aria-labelledby="lesson-materials-heading"
@@ -1637,6 +1641,7 @@ export function LearningApp(): JSX.Element {
 
   return (
     <main className="learning-app" data-theme={sciencePage ? "lab" : theme}>
+      <ReadingRuler />
       <section className="learning-shell">
         <header className="learning-topbar">
           <button
@@ -1648,6 +1653,7 @@ export function LearningApp(): JSX.Element {
           <div className="topbar-tools">
             {!sciencePage && <ThemePicker theme={theme} onChange={setTheme} />}
             <ReadAloudToggle />
+            <EasyReadingToggle />
           </div>
           <nav aria-label="Learning navigation">
             <button
@@ -2065,7 +2071,7 @@ export function LearningApp(): JSX.Element {
             {result && (
               <>
                 <p className={result.correct ? "feedback correct" : "feedback"}>
-                  {result.explanation}
+                  <ReadAlongText text={result.explanation} />
                 </p>
                 {result.placement && (
                   <PlacementSummary

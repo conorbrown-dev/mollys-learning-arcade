@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isCurriculumCueAvailable, playCurriculumCue, speak, stopSpeaking } from "../quiz/speech";
 import { QuestionPrompt } from "./QuestionPrompt";
+import { ReadAlongText } from "./ReadAlongText";
 import type { AnswerResult, HintResult, LessonActivityView, LessonChoiceView, LessonPresentationView, LessonSupportLevel } from "./learningApplication";
 
 const CONTINUE_FILL_MS = 1_200;
@@ -36,7 +37,7 @@ function TutorPanel({ activity, result }: { activity: LessonActivityView; result
   const message = result?.tutorMessage ?? activity.tutor.message;
   return <aside className={`tutor-panel tutor-${state.toLowerCase().split("_").join("-")}`} aria-label="Learning guide">
     <span className="tutor-badge" aria-hidden="true">{tutorIcon(state)}</span>
-    <div><strong>{activity.primarySkill.name}</strong><p>{message}</p></div>
+    <div><strong>{activity.primarySkill.name}</strong><p><ReadAlongText text={message} /></p></div>
   </aside>;
 }
 
@@ -79,7 +80,7 @@ function CardWorkspace({ cards, answer, disabled, onChange, wordAudioText }: { c
 
 function FocusDisplay({ presentation, cueIds }: { presentation: Extract<LessonPresentationView, { kind: "TUTOR_MESSAGE" }>; cueIds: readonly string[] }): JSX.Element {
   return <section className="lesson-focus-display" aria-label="Tutor example">
-    {presentation.modelText && <p className="lesson-model-text">{presentation.modelText}</p>}
+    {presentation.modelText && <p className="lesson-model-text"><ReadAlongText text={presentation.modelText} /></p>}
     {presentation.displayTokens && <div className="lesson-display-tokens">{presentation.displayTokens.map((token, index) => <span key={`${token}-${index}`}>{token}</span>)}</div>}
     <SoundCueStrip cueIds={cueIds} />
   </section>;
@@ -104,7 +105,7 @@ function ControlledTextPassage({ text }: { text: string }): JSX.Element {
   // A single short sentence is shown large for early decoding; a longer Grade 1
   // passage is shown at reading size so it stays legible on one screen.
   const isPassage = text.trim().split(/\s+/).length > 6;
-  return <div className="controlled-text-passage"><p className={`controlled-sentence${isPassage ? " is-passage" : ""}`}>{text}</p></div>;
+  return <div className="controlled-text-passage"><p className={`controlled-sentence${isPassage ? " is-passage" : ""}`}><ReadAlongText text={text} /></p></div>;
 }
 
 function ContinueButton({ label, disabled, onFilled }: { label: string; disabled: boolean; onFilled: () => Promise<void> }): JSX.Element {
@@ -123,7 +124,7 @@ function ContinueButton({ label, disabled, onFilled }: { label: string; disabled
 function ProgressCelebration({ result }: { result: AnswerResult }): JSX.Element {
   return <section className={result.correct ? "lesson-feedback is-correct" : "lesson-feedback"} role="status">
     <strong>{result.correct ? "You got it." : "Let's use what we noticed."}</strong>
-    <p>{result.explanation}</p>
+    <p><ReadAlongText text={result.explanation} /></p>
     {result.evidenceMode === "SUPPORTED_READING" && <small>This try was saved as reading with help.</small>}
   </section>;
 }
@@ -145,7 +146,7 @@ function LessonControls({ activityId, isPresentationOnly, result, isBusy, isRequ
   return <>
     {!isPresentationOnly && !result && <div className="lesson-support-row">
       <button className="secondary" type="button" disabled={isRequestingHint || isBusy} onClick={onHint}>{isRequestingHint ? "Getting a hint…" : "Give me a hint"}</button>
-      {hint && <p className="lesson-hint" role="status">{hint.message}</p>}
+      {hint && <p className="lesson-hint" role="status"><ReadAlongText text={hint.message} /></p>}
       {hintError && <p className="lesson-hint is-error" role="alert">{hintError}</p>}
     </div>}
     {!isPresentationOnly && !result && <button type="button" disabled={isBusy || !canSubmit} onClick={onSubmit}>Check my work</button>}

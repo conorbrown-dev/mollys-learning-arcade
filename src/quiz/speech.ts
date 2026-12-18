@@ -6,6 +6,7 @@ import pUrl from "../game/assets/audio/phonemes/p-voiceless-bilabial-plosive.ogg
 import sUrl from "../game/assets/audio/phonemes/s-voiceless-alveolar-sibilant.ogg?url";
 import tUrl from "../game/assets/audio/phonemes/t-voiceless-alveolar-plosive.ogg?url";
 import { isReadAloudOn } from "./readAloud";
+import { beginReadAlong, endReadAlong, moveReadAlong, readAlongSnapshot, wordAtCharacter, wordAtShare, wordStartShares } from "./readAlong";
 
 const PREFERRED_VOICE_NAMES = ["Microsoft Aria", "Microsoft Jenny", "Google US English", "Samantha", "Ava", "Karen", "Moira"];
 let activeAudio: HTMLAudioElement | undefined;
@@ -81,6 +82,25 @@ export interface SpeakOptions {
    * automatic narration and stays quiet for students who read for themselves.
    */
   requested?: boolean;
+  /**
+   * Light up each word on screen as it is said (easy reading). On by default;
+   * hover labels turn it off so pointing at a button never lights up the lesson.
+   */
+  readAlong?: boolean;
+}
+
+/** Follows a model recording as it plays and reports the word being said. */
+function followModelAudio(audio: HTMLAudioElement, text: string, readAlongId: number): void {
+  const starts = wordStartShares(text);
+  const tick = (): void => {
+    if (readAlongSnapshot()?.id !== readAlongId) return;
+    if (activeAudio !== audio) { endReadAlong(readAlongId); return; }
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      moveReadAlong(readAlongId, wordAtShare(starts, audio.currentTime / audio.duration));
+    }
+    window.requestAnimationFrame(tick);
+  };
+  window.requestAnimationFrame(tick);
 }
 
 function mayAutoSpeak(options: SpeakOptions): boolean {
@@ -103,7 +123,7 @@ export function speakOnHover(text: string): void {
   stopSpeaking();
   pendingHoverSpeech = window.setTimeout(() => {
     pendingHoverSpeech = undefined;
-    void speak(text);
+    void speak(text, { readAlong: false });
   }, 180);
 }
 
@@ -126,6 +146,11 @@ export async function speak(text: string, options: SpeakOptions = {}): Promise<b
         };
       });
       if (request !== speechRequest) return false;
+      const readAlongId = options.readAlong === false ? undefined : beginReadAlong(text);
+      if (readAlongId !== undefined) {
+        void completed.then(() => endReadAlong(readAlongId));
+        followModelAudio(audio, text, readAlongId);
+      }
       await audio.play();
       await completed;
       return true;
@@ -140,9 +165,16 @@ export async function speak(text: string, options: SpeakOptions = {}): Promise<b
   utterance.lang = "en-US";
   utterance.rate = 0.82;
   utterance.pitch = 1.04;
+  const readAlongId = options.readAlong === false ? undefined : beginReadAlong(text);
+  if (readAlongId !== undefined) {
+    utterance.onboundary = (event) => {
+      if (event.name === "word") moveReadAlong(readAlongId, wordAtCharacter(text, event.charIndex));
+    };
+  }
   return new Promise<boolean>((resolve) => {
     const complete = (completed: boolean) => {
       if (resolveBrowserSpeech === complete) resolveBrowserSpeech = undefined;
+      if (readAlongId !== undefined) endReadAlong(readAlongId);
       resolve(completed);
     };
     resolveBrowserSpeech = complete;
@@ -165,6 +197,7 @@ export function stopSpeaking(): void {
   stopActiveAudio();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   resolveBrowserSpeech?.(false);
+  endReadAlong();
 }
 
 export function isCurriculumCueAvailable(cueId: string): cueId is CurriculumCueId {

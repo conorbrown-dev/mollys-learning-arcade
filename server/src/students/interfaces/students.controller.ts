@@ -8,6 +8,7 @@ import {
   RecordQuizAttemptDto,
   UpdateAssignmentsDto,
   UpdateReadAloudDto,
+  UpdateReadingSupportDto,
   UpdateSubjectLevelDto,
   VerifyAdultCodeDto
 } from "./dtos";
@@ -53,6 +54,14 @@ export class StudentsController {
   updateReadAloud(@CurrentStudent() current: AuthenticatedStudent, @Param("studentId") studentId: string, @Body() dto: UpdateReadAloudDto) {
     this.requireOwnStudent(current, studentId);
     return this.students.updateReadAloud(studentId, dto.enabled);
+  }
+
+  /** The student's own easy reading switch and reading ruler. */
+  @Put("students/:studentId/reading-support")
+  @UseGuards(StudentAuthGuard)
+  updateReadingSupport(@CurrentStudent() current: AuthenticatedStudent, @Param("studentId") studentId: string, @Body() dto: UpdateReadingSupportDto) {
+    this.requireOwnStudent(current, studentId);
+    return this.students.updateReadingSupport(studentId, { easyReading: dto.easyReading, readingRuler: dto.readingRuler });
   }
 
   @Post("students/:studentId/free-play")

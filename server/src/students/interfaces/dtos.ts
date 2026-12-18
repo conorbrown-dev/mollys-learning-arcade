@@ -99,3 +99,13 @@ export class UpdateReadAloudDto {
   @IsBoolean()
   enabled!: boolean
 }
+
+export class UpdateReadingSupportDto {
+  @IsOptional()
+  @IsBoolean()
+  easyReading?: boolean
+
+  @IsOptional()
+  @IsBoolean()
+  readingRuler?: boolean
+}

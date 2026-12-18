@@ -81,7 +81,10 @@ export function wordStartShares(text: string): number[] {
   });
 }
 
-/** The word being said at `share` (0 to 1) of the way through the recording. */
+/**
+ * The word being said at `share` (0 to 1) of the way through the recording.
+ * Works the same with start times in seconds and the playback time.
+ */
 export function wordAtShare(starts: readonly number[], share: number): number {
   let index = -1;
   for (let i = 0; i < starts.length && starts[i] <= share; i += 1) index = i;

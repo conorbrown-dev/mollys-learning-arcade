@@ -9,7 +9,7 @@
 
 ## Voice and audio
 
-- All newly authored spoken UI, lesson, quiz, and hover narration must use the model-backed TTS service through `src/quiz/speech.ts` (`speak` / `stopSpeaking`). The service calls `POST /api/tts`, which is synthesized by the Piper model configured on the server.
+- All newly authored spoken UI, lesson, quiz, and hover narration must use the model-backed TTS service through `src/quiz/speech.ts` (`speak` / `stopSpeaking`). The service calls `POST /api/tts`. The server answers with a saved ElevenLabs recording when one exists, records a new one for signed-in students when `ELEVENLABS_API_KEY` is set and the daily budget (`ELEVENLABS_DAILY_CHARACTER_LIMIT`) allows, and otherwise uses the local Piper model. ElevenLabs recordings are kept in the `TtsClip` table and send per-word timings in the `X-Word-Starts` header for read-along.
 - Do not call `window.speechSynthesis`, `SpeechSynthesisUtterance`, or browser voice selection directly from feature code. Browser synthesis is only the centralized fallback inside `src/quiz/speech.ts` when model TTS is unavailable.
 - Cancel or stop a prior utterance before changing screens, starting another activity, or playing a replacement prompt. Avoid overlapping narration.
 - Keep hover narration short: normally the control's visible label only. Use the existing hover sound in addition to, not instead of, spoken feedback.
@@ -70,7 +70,7 @@ server/src/<feature>/
 - Define DTOs separately from domain entities. Validate incoming DTOs with `class-validator` and rely on the global `ValidationPipe` whitelist.
 - Use dependency injection through feature modules. Keep module exports narrow; do not create a global service locator.
 - Do not expose secrets, raw database errors, or stack traces to clients. Use purposeful exceptions and structured logs.
-- Cache only deterministic, safe results. The TTS cache is keyed by input text; preserve bounded cache behavior when changing it.
+- Cache only deterministic, safe results. The Piper cache is keyed by input text and bounded; paid ElevenLabs recordings are cached in Postgres by voice, model, speed and text so the same words are never paid for twice.
 
 ## Coding style and quality
 

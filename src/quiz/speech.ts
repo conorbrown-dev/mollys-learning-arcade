@@ -5,6 +5,7 @@ import nUrl from "../game/assets/audio/phonemes/n-alveolar-nasal.ogg?url";
 import pUrl from "../game/assets/audio/phonemes/p-voiceless-bilabial-plosive.ogg?url";
 import sUrl from "../game/assets/audio/phonemes/s-voiceless-alveolar-sibilant.ogg?url";
 import tUrl from "../game/assets/audio/phonemes/t-voiceless-alveolar-plosive.ogg?url";
+import { loadStudentSession } from "../game/utils/studentSession";
 import { isReadAloudOn } from "./readAloud";
 import { beginReadAlong, endReadAlong, moveReadAlong, readAlongSnapshot, wordAtCharacter, wordAtShare, wordStartShares } from "./readAlong";
 
@@ -14,8 +15,14 @@ let resolveActiveAudio: (() => void) | undefined;
 let resolveBrowserSpeech: ((completed: boolean) => void) | undefined;
 let speechRequest = 0;
 let pendingHoverSpeech: number | undefined;
-const modelAudioCache = new Map<string, Blob>();
-const pendingModelAudio = new Map<string, Promise<Blob | undefined>>();
+/** A recording from the speech service, with word timings when the voice gives them. */
+interface ModelAudio {
+  blob: Blob;
+  /** Seconds at which each read-along word starts; empty when unknown. */
+  wordStarts: number[];
+}
+const modelAudioCache = new Map<string, ModelAudio>();
+const pendingModelAudio = new Map<string, Promise<ModelAudio | undefined>>();
 export const CURRICULUM_CUE_IDS = [
   "phoneme.m.continuous",
   "phoneme.s.continuous",
@@ -39,7 +46,7 @@ const curriculumCueSources: Readonly<Record<CurriculumCueId, string>> = {
   "phoneme.a.short": shortAUrl,
 };
 
-function cacheModelAudio(text: string, audio: Blob): void {
+function cacheModelAudio(text: string, audio: ModelAudio): void {
   if (modelAudioCache.size >= 100) {
     const oldest = modelAudioCache.keys().next().value;
     if (oldest) modelAudioCache.delete(oldest);
@@ -52,7 +59,20 @@ function pickVoice(): SpeechSynthesisVoice | undefined {
   return PREFERRED_VOICE_NAMES.map((name) => voices.find((voice) => voice.name.includes(name))).find(Boolean) ?? voices.find((voice) => voice.localService) ?? voices[0];
 }
 
-async function loadModelAudio(text: string): Promise<Blob | undefined> {
+/** Reads the "X-Word-Starts" header: comma-separated seconds, one per word. */
+export function parseWordStarts(header: string | null): number[] {
+  if (!header) return [];
+  const starts = header.split(",").map(Number);
+  return starts.every((start) => Number.isFinite(start) && start >= 0) ? starts : [];
+}
+
+function speechHeaders(): Record<string, string> {
+  // A signed-in student may get new recordings in the clearer paid voice.
+  const session = loadStudentSession();
+  return { "Content-Type": "application/json", ...(session && !session.demo ? { Authorization: `Bearer ${session.token}` } : {}) };
+}
+
+async function loadModelAudio(text: string): Promise<ModelAudio | undefined> {
   const cached = modelAudioCache.get(text);
   if (cached) return cached;
 
@@ -61,11 +81,11 @@ async function loadModelAudio(text: string): Promise<Blob | undefined> {
 
   const request = fetch("/api/tts", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: speechHeaders(),
     body: JSON.stringify({ text })
   }).then(async (response) => {
     if (!response.ok || !response.headers.get("content-type")?.includes("audio/")) return undefined;
-    const audio = await response.blob();
+    const audio: ModelAudio = { blob: await response.blob(), wordStarts: parseWordStarts(response.headers.get("x-word-starts")) };
     cacheModelAudio(text, audio);
     return audio;
   }).catch(() => undefined).finally(() => pendingModelAudio.delete(text));
@@ -89,14 +109,20 @@ export interface SpeakOptions {
   readAlong?: boolean;
 }
 
-/** Follows a model recording as it plays and reports the word being said. */
-function followModelAudio(audio: HTMLAudioElement, text: string, readAlongId: number): void {
-  const starts = wordStartShares(text);
+/**
+ * Follows a model recording as it plays and reports the word being said: from
+ * the voice's own word timings when it gives them, otherwise from an estimate.
+ */
+function followModelAudio(audio: HTMLAudioElement, text: string, wordStarts: readonly number[], readAlongId: number): void {
+  const estimatedShares = wordStartShares(text);
+  const hasTimings = wordStarts.length === estimatedShares.length;
   const tick = (): void => {
     if (readAlongSnapshot()?.id !== readAlongId) return;
     if (activeAudio !== audio) { endReadAlong(readAlongId); return; }
-    if (Number.isFinite(audio.duration) && audio.duration > 0) {
-      moveReadAlong(readAlongId, wordAtShare(starts, audio.currentTime / audio.duration));
+    if (hasTimings) {
+      moveReadAlong(readAlongId, wordAtShare(wordStarts, audio.currentTime));
+    } else if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      moveReadAlong(readAlongId, wordAtShare(estimatedShares, audio.currentTime / audio.duration));
     }
     window.requestAnimationFrame(tick);
   };
@@ -131,10 +157,10 @@ export async function speak(text: string, options: SpeakOptions = {}): Promise<b
   if (!mayAutoSpeak(options)) return false;
   const request = ++speechRequest;
   try {
-    const blob = await loadModelAudio(text);
-    if (blob) {
+    const recording = await loadModelAudio(text);
+    if (recording) {
       stopActiveAudio();
-      const audio = new Audio(URL.createObjectURL(blob));
+      const audio = new Audio(URL.createObjectURL(recording.blob));
       activeAudio = audio;
       const completed = new Promise<void>((resolve) => {
         resolveActiveAudio = resolve;
@@ -149,14 +175,14 @@ export async function speak(text: string, options: SpeakOptions = {}): Promise<b
       const readAlongId = options.readAlong === false ? undefined : beginReadAlong(text);
       if (readAlongId !== undefined) {
         void completed.then(() => endReadAlong(readAlongId));
-        followModelAudio(audio, text, readAlongId);
+        followModelAudio(audio, text, recording.wordStarts, readAlongId);
       }
       await audio.play();
       await completed;
       return true;
     }
   } catch {
-    // Use the installed browser voice while the local service is unavailable.
+    // Use the installed browser voice while the speech service is unavailable.
   }
   if (!("speechSynthesis" in window) || request !== speechRequest) return false;
   window.speechSynthesis.cancel();

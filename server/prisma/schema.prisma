@@ -238,3 +238,19 @@ model CurriculumDiagnosticPlacement {
 
   @@index([learnerId, grouping, completedAt])
 }
+
+/// Paid voice recordings, kept so the same words are never paid for twice.
+model TtsClip {
+  key        String   @id
+  provider   String
+  voiceId    String
+  modelId    String
+  text       String
+  characters Int
+  mimeType   String
+  audio      Bytes
+  wordStarts Json     @default("[]")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -13,14 +13,18 @@ export class TtsController {
 
   @Post()
   async synthesize(
-    @Body() body: { text?: unknown },
+    @Body() body: { text?: unknown; context?: unknown },
     @Res() response: Response,
     @Headers("authorization") authorization?: string,
   ): Promise<void> {
     if (typeof body.text !== "string" || !body.text.trim() || body.text.length > MAX_TEXT_LENGTH) {
       throw new BadRequestException(`text must be between 1 and ${MAX_TEXT_LENGTH} characters`);
     }
-    const clip = await this.tts.synthesize({ text: body.text.trim(), mayRecordPaidVoice: this.isSignedIn(authorization) });
+    if (body.context !== undefined && (typeof body.context !== "string" || body.context.length > MAX_TEXT_LENGTH)) {
+      throw new BadRequestException(`context must be text of at most ${MAX_TEXT_LENGTH} characters`);
+    }
+    const context = typeof body.context === "string" && body.context.trim() ? body.context.trim() : undefined;
+    const clip = await this.tts.synthesize({ text: body.text.trim(), ...(context ? { context } : {}), mayRecordPaidVoice: this.isSignedIn(authorization) });
     sendClip(response, clip);
   }
 

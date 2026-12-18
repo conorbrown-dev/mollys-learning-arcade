@@ -7,6 +7,7 @@ import { splitAtVowelSounds, vowelSound, type SpeechPart, type VowelSound } from
 import { paidVoiceSettingsFrom, type PaidVoiceSettings } from "./domain/voice-settings";
 import { ElevenLabsClient } from "./infrastructure/elevenlabs.client";
 import { PiperSynthesizer } from "./infrastructure/piper.synthesizer";
+import { PronunciationDictionary } from "./infrastructure/pronunciation-dictionary";
 import { TtsClipRepository } from "./infrastructure/tts-clip.repository";
 
 const PAID_PROVIDER = "elevenlabs";
@@ -14,6 +15,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface SynthesizeRequest {
   text: string;
+  /**
+   * Words around the text that say which word is being sounded out, like the
+   * question for an answer choice, or the answer choices for a question.
+   */
+  context?: string;
   /** Only signed-in students may spend money on new recordings. */
   mayRecordPaidVoice: boolean;
 }
@@ -31,6 +37,7 @@ export class TtsService {
     private readonly elevenLabs: ElevenLabsClient,
     private readonly piper: PiperSynthesizer,
     private readonly clips: TtsClipRepository,
+    private readonly dictionary: PronunciationDictionary,
   ) {}
 
   async synthesize(request: SynthesizeRequest): Promise<SpeechClip> {
@@ -55,12 +62,13 @@ export class TtsService {
     return this.libraryClip(sound, settings, mayRecordPaidVoice);
   }
 
-  private async paidSpeech({ text, mayRecordPaidVoice }: SynthesizeRequest): Promise<SpeechClip | undefined> {
+  private async paidSpeech({ text, context, mayRecordPaidVoice }: SynthesizeRequest): Promise<SpeechClip | undefined> {
     const settings = paidVoiceSettingsFrom(process.env);
     if (!settings) return undefined;
     // A vowel said alone ("fff, iii, shh") plays the library recording of
-    // that sound, with the words around it recorded as speech.
-    const parts = splitAtVowelSounds(text);
+    // that sound, short or long to match the word being sounded out, with
+    // the words around it recorded as speech.
+    const parts = splitAtVowelSounds(text, { context, lookup: this.dictionary.vowelsOf });
     if (parts.length > 0) {
       const joined = await this.joinedClip(parts, settings, mayRecordPaidVoice);
       if (joined) return joined;

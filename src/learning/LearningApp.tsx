@@ -1835,7 +1835,7 @@ export function LearningApp(): JSX.Element {
                 void speak(
                   session.question.accessibility.spokenPrompt ??
                     session.question.prompt.text,
-                  { requested: true },
+                  { requested: true, context: choices.map((choice) => choice.label).join(" ") },
                 )
               }
               className="prompt"
@@ -2008,10 +2008,10 @@ export function LearningApp(): JSX.Element {
                       disabled={Boolean(result)}
                       key={choice.id}
                       onPointerEnter={() =>
-                        void speak(phonemeChoiceAudio(choice.label), { requested: true })
+                        void speak(phonemeChoiceAudio(choice.label), { requested: true, context: session?.question.prompt.text })
                       }
                       onFocus={() =>
-                        void speak(phonemeChoiceAudio(choice.label), { requested: true })
+                        void speak(phonemeChoiceAudio(choice.label), { requested: true, context: session?.question.prompt.text })
                       }
                       onClick={() => choosePhoneme(choice.label)}
                       aria-label={`Choose ${choice.label}`}

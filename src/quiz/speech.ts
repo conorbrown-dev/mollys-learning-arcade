@@ -72,25 +72,27 @@ function speechHeaders(): Record<string, string> {
   return { "Content-Type": "application/json", ...(session && !session.demo ? { Authorization: `Bearer ${session.token}` } : {}) };
 }
 
-async function loadModelAudio(text: string): Promise<ModelAudio | undefined> {
-  const cached = modelAudioCache.get(text);
+async function loadModelAudio(text: string, context?: string): Promise<ModelAudio | undefined> {
+  // The same sounds can be said differently for another word ("iii" in fish or kite).
+  const key = context ? `${text}\u0000${context}` : text;
+  const cached = modelAudioCache.get(key);
   if (cached) return cached;
 
-  const pending = pendingModelAudio.get(text);
+  const pending = pendingModelAudio.get(key);
   if (pending) return pending;
 
   const request = fetch("/api/tts", {
     method: "POST",
     headers: speechHeaders(),
-    body: JSON.stringify({ text })
+    body: JSON.stringify(context ? { text, context } : { text })
   }).then(async (response) => {
     if (!response.ok || !response.headers.get("content-type")?.includes("audio/")) return undefined;
     const audio: ModelAudio = { blob: await response.blob(), wordStarts: parseWordStarts(response.headers.get("x-word-starts")) };
-    cacheModelAudio(text, audio);
+    cacheModelAudio(key, audio);
     return audio;
-  }).catch(() => undefined).finally(() => pendingModelAudio.delete(text));
+  }).catch(() => undefined).finally(() => pendingModelAudio.delete(key));
 
-  pendingModelAudio.set(text, request);
+  pendingModelAudio.set(key, request);
   return request;
 }
 
@@ -107,6 +109,12 @@ export interface SpeakOptions {
    * hover labels turn it off so pointing at a button never lights up the lesson.
    */
   readAlong?: boolean;
+  /**
+   * Words that say which word a row of sounds spells, so a vowel said alone
+   * plays short or long to match: the question for an answer choice, or the
+   * answer choices for a question. Never shown or read aloud.
+   */
+  context?: string;
 }
 
 /**
@@ -136,7 +144,7 @@ function mayAutoSpeak(options: SpeakOptions): boolean {
 /** Preloads model speech for controls that are likely to be used next. */
 export async function warmSpeech(texts: readonly string[], options: SpeakOptions = {}): Promise<void> {
   if (!mayAutoSpeak(options)) return;
-  await Promise.all(texts.map((text) => loadModelAudio(text)));
+  await Promise.all(texts.map((text) => loadModelAudio(text, options.context)));
 }
 
 /**
@@ -157,7 +165,7 @@ export async function speak(text: string, options: SpeakOptions = {}): Promise<b
   if (!mayAutoSpeak(options)) return false;
   const request = ++speechRequest;
   try {
-    const recording = await loadModelAudio(text);
+    const recording = await loadModelAudio(text, options.context);
     if (recording) {
       stopActiveAudio();
       const audio = new Audio(URL.createObjectURL(recording.blob));

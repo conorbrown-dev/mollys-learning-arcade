@@ -59,4 +59,12 @@ describe("TtsController", () => {
     vowelSoundClip.mockResolvedValue(undefined);
     await expect(controller.playSound("long-a", fakeResponse())).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
+
+  it("passes the words around a row of sounds on, and rejects a context that is not text", async () => {
+    const synthesize = jest.fn().mockResolvedValue({ audio: Buffer.from("mp3"), mimeType: "audio/mpeg", wordStarts: [] });
+    const controller = controllerWith(synthesize);
+    await controller.synthesize({ text: "kuh, iii, tuh", context: " Which sounds are in kite? " }, fakeResponse());
+    expect(synthesize).toHaveBeenCalledWith({ text: "kuh, iii, tuh", context: "Which sounds are in kite?", mayRecordPaidVoice: false });
+    await expect(controller.synthesize({ text: "hi", context: 5 }, fakeResponse())).rejects.toBeInstanceOf(BadRequestException);
+  });
 });

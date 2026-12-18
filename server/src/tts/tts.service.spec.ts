@@ -2,6 +2,7 @@ import { ServiceUnavailableException } from "@nestjs/common";
 import { TtsService, clipKey, soundKey } from "./tts.service";
 import { FRAME_SECONDS, fakeMp3 } from "./testing/fake-mp3";
 import { vowelSound } from "./domain/vowel-sounds";
+import { PronunciationDictionary } from "./infrastructure/pronunciation-dictionary";
 import { paidVoiceSettingsFrom } from "./domain/voice-settings";
 
 const paidClip = { audio: Buffer.from("mp3"), mimeType: "audio/mpeg", wordStarts: [0, 0.3] };
@@ -15,7 +16,7 @@ function setup(options: { saved?: unknown; usedToday?: number; recorded?: unknow
     save: jest.fn().mockResolvedValue(undefined),
     charactersSince: jest.fn().mockResolvedValue(options.usedToday ?? 0),
   };
-  return { service: new TtsService(elevenLabs as any, piper as any, clips as any), elevenLabs, piper, clips };
+  return { service: new TtsService(elevenLabs as any, piper as any, clips as any, new PronunciationDictionary()), elevenLabs, piper, clips };
 }
 
 describe("TtsService", () => {
@@ -106,5 +107,18 @@ describe("TtsService", () => {
     const settings = paidVoiceSettingsFrom(process.env)!;
     expect(clipKey(settings, "Hello")).not.toBe(clipKey({ ...settings, voiceId: "other" }, "Hello"));
     expect(clipKey(settings, "Hello")).not.toBe(clipKey({ ...settings, speed: 1 }, "Hello"));
+  });
+
+  it("plays long i for fight and short i for fish when the word is sounded out", async () => {
+    const settings = paidVoiceSettingsFrom(process.env)!;
+    const clip = { audio: fakeMp3(2), mimeType: "audio/mpeg", wordStarts: [] };
+    const { service, clips } = setup();
+    clips.find.mockResolvedValue(clip);
+    await service.synthesize({ text: "Fight stretches into fff, iii, tuh.", mayRecordPaidVoice: false });
+    expect(clips.find).toHaveBeenCalledWith(soundKey(settings, vowelSound("long-i")!));
+    clips.find.mockClear();
+    await service.synthesize({ text: "Put these sounds together: fff, iii, shh.", context: "fish dish fin", mayRecordPaidVoice: false });
+    expect(clips.find).toHaveBeenCalledWith(soundKey(settings, vowelSound("short-i")!));
+    expect(clips.find).not.toHaveBeenCalledWith(soundKey(settings, vowelSound("long-i")!));
   });
 });

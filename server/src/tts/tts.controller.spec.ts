@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { TtsController } from "./tts.controller";
 
 function controllerWith(synthesize: jest.Mock, verify: jest.Mock = jest.fn()) {
@@ -44,5 +44,19 @@ describe("TtsController", () => {
     await expect(controller.synthesize({ text: " " }, {} as any)).rejects.toBeInstanceOf(BadRequestException);
     await expect(controller.synthesize({ text: "a".repeat(1001) }, {} as any)).rejects.toBeInstanceOf(BadRequestException);
     expect(synthesize).not.toHaveBeenCalled();
+  });
+
+  it("lists the ten vowel sounds and plays one, recording only for a signed-in student", async () => {
+    const vowelSoundClip = jest.fn().mockResolvedValue({ audio: Buffer.from("mp3"), mimeType: "audio/mpeg", wordStarts: [0] });
+    const verify = jest.fn().mockReturnValue({ studentId: "s1", username: "molly" });
+    const controller = new TtsController({ vowelSoundClip } as any, { verify } as any);
+    expect(controller.listSounds()).toHaveLength(10);
+    const response = fakeResponse();
+    await controller.playSound("short-i", response, "Bearer good-token");
+    expect(vowelSoundClip).toHaveBeenCalledWith("short-i", true);
+    expect(response.send).toHaveBeenCalledWith(Buffer.from("mp3"));
+    await expect(controller.playSound("long-z", fakeResponse())).rejects.toBeInstanceOf(NotFoundException);
+    vowelSoundClip.mockResolvedValue(undefined);
+    await expect(controller.playSound("long-a", fakeResponse())).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });

@@ -1,5 +1,7 @@
 import { ServiceUnavailableException } from "@nestjs/common";
-import { TtsService, clipKey } from "./tts.service";
+import { TtsService, clipKey, soundKey } from "./tts.service";
+import { FRAME_SECONDS, fakeMp3 } from "./testing/fake-mp3";
+import { vowelSound } from "./domain/vowel-sounds";
 import { paidVoiceSettingsFrom } from "./domain/voice-settings";
 
 const paidClip = { audio: Buffer.from("mp3"), mimeType: "audio/mpeg", wordStarts: [0, 0.3] };
@@ -42,12 +44,37 @@ describe("TtsService", () => {
     expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: clipKey(settings, "Hello"), text: "Hello", provider: "elevenlabs" }), paidClip);
   });
 
-  it("respells lesson sounds for the voice and keys the recording on the respelling", async () => {
+  it("plays the saved vowel sound in place of a stretched vowel and moves word timings along", async () => {
+    const settings = paidVoiceSettingsFrom(process.env)!;
+    const before = { audio: fakeMp3(10), mimeType: "audio/mpeg", wordStarts: [0, 0.1, 0.2] };
+    const sound = { audio: fakeMp3(5, { headerFrame: true }), mimeType: "audio/mpeg", wordStarts: [0] };
+    const after = { audio: fakeMp3(4), mimeType: "audio/mpeg", wordStarts: [0, 0.05] };
     const { service, elevenLabs, clips } = setup();
+    clips.find.mockImplementation(async (key: string) =>
+      key === clipKey(settings, "Fish is fff,") ? before
+      : key === soundKey(settings, vowelSound("short-i")!) ? sound
+      : key === clipKey(settings, "shh. Fish!") ? after
+      : undefined);
+    const clip = await service.synthesize({ text: "Fish is fff, iii, shh. Fish!", mayRecordPaidVoice: false });
+    expect(elevenLabs.synthesize).not.toHaveBeenCalled();
+    expect(clip.audio.length).toBe((10 + 5 + 4) * 208);
+    const at = (frames: number, plus = 0): number => Math.round((frames * FRAME_SECONDS + plus) * 1000) / 1000;
+    expect(clip.wordStarts).toEqual([0, 0.1, 0.2, at(10), at(15), at(15, 0.05)]);
+  });
+
+  it("records a missing vowel sound once, on its own, for a signed-in student", async () => {
+    const settings = paidVoiceSettingsFrom(process.env)!;
+    const { service, elevenLabs, clips } = setup({ recorded: { audio: fakeMp3(3), mimeType: "audio/mpeg", wordStarts: [0] } });
+    await service.vowelSoundClip("short-i", true);
+    expect(elevenLabs.synthesize).toHaveBeenCalledWith("Ihh.", "Ihh.", expect.anything());
+    expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: soundKey(settings, vowelSound("short-i")!), billedCharacters: 4 }), expect.anything());
+    await expect(service.vowelSoundClip("short-i", false)).resolves.toBeUndefined();
+  });
+
+  it("records the whole sentence when the parts cannot be joined", async () => {
+    const { service, elevenLabs } = setup();
     await service.synthesize({ text: "Fff. Iii. Shh.", mayRecordPaidVoice: true });
     expect(elevenLabs.synthesize).toHaveBeenCalledWith("Fff. Iii. Shh.", "Fff. Ihh. Shh.", expect.objectContaining({ modelId: "eleven_flash_v2_5" }));
-    const settings = paidVoiceSettingsFrom(process.env)!;
-    expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: clipKey(settings, "Fff. Ihh. Shh."), text: "Fff. Ihh. Shh." }), paidClip);
   });
 
   it("does not pay for new words without a sign-in", async () => {

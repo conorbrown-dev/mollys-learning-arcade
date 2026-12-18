@@ -234,8 +234,39 @@ export async function playCurriculumCue(cueId: CurriculumCueId): Promise<boolean
   const source = curriculumCueSources[cueId];
   if (!source) return false;
   stopSpeaking();
+  return playOnce(new Audio(source), speechRequest);
+}
+
+/** One of the ten vowel sounds, as the sound check page lists them. */
+export interface VowelSoundInfo {
+  id: string;
+  label: string;
+  example: string;
+}
+
+export async function loadVowelSounds(): Promise<VowelSoundInfo[]> {
+  const response = await fetch("/api/tts/sounds");
+  if (!response.ok) throw new Error(`Could not load the vowel sounds (HTTP ${response.status}).`);
+  return (await response.json()) as VowelSoundInfo[];
+}
+
+/** "not-recorded" means the sound has no recording yet and this visitor cannot make one. */
+export type VowelSoundResult = "played" | "not-recorded" | "failed";
+
+/** Plays the saved recording of one vowel sound; a signed-in student records it the first time. */
+export async function playVowelSound(id: string): Promise<VowelSoundResult> {
+  stopSpeaking();
   const request = speechRequest;
-  const audio = new Audio(source);
+  const response = await fetch(`/api/tts/sounds/${encodeURIComponent(id)}`, { method: "POST", headers: speechHeaders() }).catch(() => undefined);
+  if (!response) return "failed";
+  if (response.status === 503) return "not-recorded";
+  if (!response.ok || !response.headers.get("content-type")?.includes("audio/")) return "failed";
+  const blob = await response.blob();
+  if (request !== speechRequest) return "failed";
+  return (await playOnce(new Audio(URL.createObjectURL(blob)), request)) ? "played" : "failed";
+}
+
+async function playOnce(audio: HTMLAudioElement, request: number): Promise<boolean> {
   activeAudio = audio;
   const completed = new Promise<void>((resolve) => {
     resolveActiveAudio = resolve;

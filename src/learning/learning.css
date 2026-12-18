@@ -2337,3 +2337,11 @@
   height: var(--ruler-h);
   border-block: 3px solid #ffd84d;
 }
+
+/* Grown-up sound check: one row per vowel sound. */
+.sound-check-group h2 { margin: 20px 0 8px; font-size: 1.25rem; }
+.sound-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sound-check-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sound-check-list button { min-width: 9.5rem; text-align: left; }
+.sound-check-example { font-size: 1rem; }
+.sound-check-note { flex-basis: 100%; font-size: 0.9375rem; }

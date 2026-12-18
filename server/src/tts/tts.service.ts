@@ -1,7 +1,9 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { spokenText } from "./domain/pronunciation";
+import { readMp3 } from "./domain/mp3";
 import type { SpeechClip } from "./domain/speech-clip";
+import { splitAtVowelSounds, vowelSound, type SpeechPart, type VowelSound } from "./domain/vowel-sounds";
 import { paidVoiceSettingsFrom, type PaidVoiceSettings } from "./domain/voice-settings";
 import { ElevenLabsClient } from "./infrastructure/elevenlabs.client";
 import { PiperSynthesizer } from "./infrastructure/piper.synthesizer";
@@ -32,7 +34,7 @@ export class TtsService {
   ) {}
 
   async synthesize(request: SynthesizeRequest): Promise<SpeechClip> {
-    const paid = await this.paidClip(request).catch((error: unknown) => {
+    const paid = await this.paidSpeech(request).catch((error: unknown) => {
       this.logger.warn(`Saved voice lookup failed (${error instanceof Error ? error.name : "unknown"}); using the free voice.`);
       return undefined;
     });
@@ -42,11 +44,32 @@ export class TtsService {
     throw new ServiceUnavailableException("Natural speech is not available.");
   }
 
-  private async paidClip({ text, mayRecordPaidVoice }: SynthesizeRequest): Promise<SpeechClip | undefined> {
+  /**
+   * One vowel sound from the library, recorded the first time a signed-in
+   * student needs it. Undefined when it is not recorded and cannot be yet.
+   */
+  async vowelSoundClip(id: string, mayRecordPaidVoice: boolean): Promise<SpeechClip | undefined> {
+    const settings = paidVoiceSettingsFrom(process.env);
+    const sound = vowelSound(id);
+    if (!settings || !sound) return undefined;
+    return this.libraryClip(sound, settings, mayRecordPaidVoice);
+  }
+
+  private async paidSpeech({ text, mayRecordPaidVoice }: SynthesizeRequest): Promise<SpeechClip | undefined> {
     const settings = paidVoiceSettingsFrom(process.env);
     if (!settings) return undefined;
-    // Lesson sounds like "Iii" are respelled for the voice. Keying on the
-    // respelled text means a better spelling never reuses an old recording.
+    // A vowel said alone ("fff, iii, shh") plays the library recording of
+    // that sound, with the words around it recorded as speech.
+    const parts = splitAtVowelSounds(text);
+    if (parts.length > 0) {
+      const joined = await this.joinedClip(parts, settings, mayRecordPaidVoice);
+      if (joined) return joined;
+    }
+    return this.recordedClip(text, settings, mayRecordPaidVoice);
+  }
+
+  private async recordedClip(text: string, settings: PaidVoiceSettings, mayRecordPaidVoice: boolean): Promise<SpeechClip | undefined> {
+    // Keying on the respelled text means a better spelling never reuses an old recording.
     const sent = spokenText(text);
     const key = clipKey(settings, sent);
     const saved = await this.clips.find(key);
@@ -57,6 +80,43 @@ export class TtsService {
     if (!clip) return undefined;
     await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text: sent, billedCharacters: sent.length }, clip);
     return clip;
+  }
+
+  private async libraryClip(sound: VowelSound, settings: PaidVoiceSettings, mayRecordPaidVoice: boolean): Promise<SpeechClip | undefined> {
+    const key = soundKey(settings, sound);
+    const saved = await this.clips.find(key);
+    if (saved) return saved;
+    const sent = `${sound.spelling.charAt(0).toUpperCase()}${sound.spelling.slice(1)}.`;
+    if (!mayRecordPaidVoice || !(await this.withinDailyBudget(settings, sent))) return undefined;
+
+    const clip = await this.elevenLabs.synthesize(sent, sent, settings);
+    if (!clip) return undefined;
+    await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text: `${sound.id}: ${sent}`, billedCharacters: sent.length }, clip);
+    return clip;
+  }
+
+  /** Records or finds every part, then plays them one after another as one clip. */
+  private async joinedClip(parts: readonly SpeechPart[], settings: PaidVoiceSettings, mayRecordPaidVoice: boolean): Promise<SpeechClip | undefined> {
+    const clips = await Promise.all(parts.map((part) => part.kind === "sound"
+      ? this.libraryClip(part.sound, settings, mayRecordPaidVoice)
+      : this.recordedClip(part.text, settings, mayRecordPaidVoice)));
+    const frames: Buffer[] = [];
+    const wordStarts: number[] = [];
+    let timingsMatch = true;
+    let sampleRate: number | undefined;
+    let offset = 0;
+    for (const [index, part] of parts.entries()) {
+      const clip = clips[index];
+      const mp3 = clip && clip.mimeType === "audio/mpeg" ? readMp3(clip.audio) : undefined;
+      if (!clip || !mp3 || (sampleRate !== undefined && mp3.sampleRate !== sampleRate)) return undefined;
+      sampleRate = mp3.sampleRate;
+      if (part.kind === "sound") wordStarts.push(roundSeconds(offset));
+      else if (clip.wordStarts.length === part.wordCount) wordStarts.push(...clip.wordStarts.map((start) => roundSeconds(offset + start)));
+      else timingsMatch = false;
+      frames.push(mp3.frames);
+      offset += mp3.seconds;
+    }
+    return { audio: Buffer.concat(frames), mimeType: "audio/mpeg", wordStarts: timingsMatch ? wordStarts : [] };
   }
 
   private async withinDailyBudget(settings: PaidVoiceSettings, text: string): Promise<boolean> {
@@ -72,4 +132,13 @@ export function clipKey(settings: PaidVoiceSettings, text: string): string {
   return createHash("sha256")
     .update([PAID_PROVIDER, settings.voiceId, settings.modelId, settings.speed.toFixed(2), text].join("\u0000"))
     .digest("hex");
+}
+
+/** A library sound is saved once per voice and spelling, apart from ordinary speech. */
+export function soundKey(settings: PaidVoiceSettings, sound: VowelSound): string {
+  return clipKey(settings, `\u0000vowel-sound\u0000${sound.id}\u0000${sound.spelling}`);
+}
+
+function roundSeconds(seconds: number): number {
+  return Math.round(seconds * 1000) / 1000;
 }

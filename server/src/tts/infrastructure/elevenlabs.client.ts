@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { timingsForOriginal, type PaidSpeechRequest } from "../domain/pronunciation";
 import { wordStartsFromAlignment, type SpeechClip } from "../domain/speech-clip";
 import type { PaidVoiceSettings } from "../domain/voice-settings";
 
@@ -24,16 +25,21 @@ function isNumberArray(value: unknown): value is number[] {
 export class ElevenLabsClient {
   private readonly logger = new Logger(ElevenLabsClient.name);
 
-  async synthesize(text: string, settings: PaidVoiceSettings): Promise<SpeechClip | undefined> {
+  /**
+   * Records the request's text with its model. Timings are traced back to the
+   * original text so read-along lines up with the words on screen.
+   */
+  async synthesize(text: string, request: PaidSpeechRequest, settings: PaidVoiceSettings): Promise<SpeechClip | undefined> {
     const url = `${API_ROOT}/text-to-speech/${encodeURIComponent(settings.voiceId)}/with-timestamps?output_format=${OUTPUT_FORMAT}`;
     try {
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "xi-api-key": settings.apiKey },
         body: JSON.stringify({
-          text,
-          model_id: settings.modelId,
-          language_code: "en",
+          text: request.text,
+          model_id: request.modelId,
+          // Only the v2.5 models take a language; older models reject the field.
+          ...(request.modelId.endsWith("_v2_5") ? { language_code: "en" } : {}),
           voice_settings: { stability: 0.6, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: settings.speed },
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -46,9 +52,10 @@ export class ElevenLabsClient {
       if (typeof body.audio_base64 !== "string" || !body.audio_base64) return undefined;
       const characters = body.alignment?.characters;
       const starts = body.alignment?.character_start_times_seconds;
-      const wordStarts = isStringArray(characters) && isNumberArray(starts)
-        ? wordStartsFromAlignment(text, { characters, characterStartTimesSeconds: starts })
-        : [];
+      const alignment = isStringArray(characters) && isNumberArray(starts)
+        ? timingsForOriginal(text, request, characters, starts)
+        : undefined;
+      const wordStarts = alignment ? wordStartsFromAlignment(text, alignment) : [];
       return { audio: Buffer.from(body.audio_base64, "base64"), mimeType: "audio/mpeg", wordStarts };
     } catch (error) {
       this.logger.warn(`ElevenLabs speech failed (${error instanceof Error ? error.name : "unknown"}); using the free voice.`);

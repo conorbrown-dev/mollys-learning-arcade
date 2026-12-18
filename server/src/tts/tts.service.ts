@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { createHash } from "node:crypto";
+import { paidSpeechRequest } from "./domain/pronunciation";
 import type { SpeechClip } from "./domain/speech-clip";
 import { paidVoiceSettingsFrom, type PaidVoiceSettings } from "./domain/voice-settings";
 import { ElevenLabsClient } from "./infrastructure/elevenlabs.client";
@@ -42,16 +43,19 @@ export class TtsService {
   }
 
   private async paidClip({ text, mayRecordPaidVoice }: SynthesizeRequest): Promise<SpeechClip | undefined> {
-    const settings = paidVoiceSettingsFrom(process.env);
-    if (!settings) return undefined;
+    const configured = paidVoiceSettingsFrom(process.env);
+    if (!configured) return undefined;
+    const request = paidSpeechRequest(text, configured.modelId);
+    // Lesson sounds like "Iii" go to the model that reads phoneme tags, so they get their own saved clip.
+    const settings = { ...configured, modelId: request.modelId };
     const key = clipKey(settings, text);
     const saved = await this.clips.find(key);
     if (saved) return saved;
-    if (!mayRecordPaidVoice || !(await this.withinDailyBudget(settings, text))) return undefined;
+    if (!mayRecordPaidVoice || !(await this.withinDailyBudget(settings, request.text))) return undefined;
 
-    const clip = await this.elevenLabs.synthesize(text, settings);
+    const clip = await this.elevenLabs.synthesize(text, request, settings);
     if (!clip) return undefined;
-    await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text }, clip);
+    await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text, billedCharacters: request.text.length }, clip);
     return clip;
   }
 

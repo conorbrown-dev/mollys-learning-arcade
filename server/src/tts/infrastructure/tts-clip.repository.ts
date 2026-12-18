@@ -8,6 +8,8 @@ export interface StoredClipDetails {
   voiceId: string;
   modelId: string;
   text: string;
+  /** Characters sent to the voice, phoneme tags included. */
+  billedCharacters: number;
 }
 
 function asNumbers(value: unknown): number[] {
@@ -26,9 +28,10 @@ export class TtsClipRepository {
   }
 
   async save(details: StoredClipDetails, clip: SpeechClip): Promise<void> {
+    const { billedCharacters, ...stored } = details;
     const data = {
-      ...details,
-      characters: details.text.length,
+      ...stored,
+      characters: billedCharacters,
       mimeType: clip.mimeType,
       audio: new Uint8Array(clip.audio),
       wordStarts: clip.wordStarts,

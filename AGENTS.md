@@ -10,6 +10,7 @@
 ## Voice and audio
 
 - All newly authored spoken UI, lesson, quiz, and hover narration must use the model-backed TTS service through `src/quiz/speech.ts` (`speak` / `stopSpeaking`). The service calls `POST /api/tts`. The server answers with a saved ElevenLabs recording when one exists, records a new one for signed-in students when `ELEVENLABS_API_KEY` is set and the daily budget (`ELEVENLABS_DAILY_CHARACTER_LIMIT`) allows, and otherwise uses the local Piper model. ElevenLabs recordings are kept in the `TtsClip` table and send per-word timings in the `X-Word-Starts` header for read-along.
+- In spoken text, write a short vowel sound as the letter stretched to three, like "Fff. Iii. Shh." or "mmm, aaa, puh". The server turns each one into a phoneme tag for the short sound (`server/src/tts/domain/pronunciation.ts`) and records it with `eleven_flash_v2`, the ElevenLabs model that reads phoneme tags. Do not spell short vowels as "ih", "ah", "eh" or "uh": the voice reads those as other sounds.
 - Do not call `window.speechSynthesis`, `SpeechSynthesisUtterance`, or browser voice selection directly from feature code. Browser synthesis is only the centralized fallback inside `src/quiz/speech.ts` when model TTS is unavailable.
 - Cancel or stop a prior utterance before changing screens, starting another activity, or playing a replacement prompt. Avoid overlapping narration.
 - Keep hover narration short: normally the control's visible label only. Use the existing hover sound in addition to, not instead of, spoken feedback.

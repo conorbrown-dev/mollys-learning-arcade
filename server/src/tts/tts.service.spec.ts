@@ -42,14 +42,12 @@ describe("TtsService", () => {
     expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: clipKey(settings, "Hello"), text: "Hello", provider: "elevenlabs" }), paidClip);
   });
 
-  it("records lesson sounds with the model that reads phoneme tags", async () => {
+  it("respells lesson sounds for the voice and keys the recording on the respelling", async () => {
     const { service, elevenLabs, clips } = setup();
     await service.synthesize({ text: "Fff. Iii. Shh.", mayRecordPaidVoice: true });
-    const [text, request, settings] = elevenLabs.synthesize.mock.calls[0];
-    expect(text).toBe("Fff. Iii. Shh.");
-    expect(request.text).toContain('ph="IH1"');
-    expect(settings.modelId).toBe("eleven_flash_v2");
-    expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ modelId: "eleven_flash_v2", billedCharacters: request.text.length }), paidClip);
+    expect(elevenLabs.synthesize).toHaveBeenCalledWith("Fff. Iii. Shh.", "Fff. Ihh. Shh.", expect.objectContaining({ modelId: "eleven_flash_v2_5" }));
+    const settings = paidVoiceSettingsFrom(process.env)!;
+    expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: clipKey(settings, "Fff. Ihh. Shh."), text: "Fff. Ihh. Shh." }), paidClip);
   });
 
   it("does not pay for new words without a sign-in", async () => {

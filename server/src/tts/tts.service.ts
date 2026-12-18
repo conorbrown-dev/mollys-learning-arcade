@@ -1,6 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { createHash } from "node:crypto";
-import { paidSpeechRequest } from "./domain/pronunciation";
+import { spokenText } from "./domain/pronunciation";
 import type { SpeechClip } from "./domain/speech-clip";
 import { paidVoiceSettingsFrom, type PaidVoiceSettings } from "./domain/voice-settings";
 import { ElevenLabsClient } from "./infrastructure/elevenlabs.client";
@@ -43,19 +43,19 @@ export class TtsService {
   }
 
   private async paidClip({ text, mayRecordPaidVoice }: SynthesizeRequest): Promise<SpeechClip | undefined> {
-    const configured = paidVoiceSettingsFrom(process.env);
-    if (!configured) return undefined;
-    const request = paidSpeechRequest(text, configured.modelId);
-    // Lesson sounds like "Iii" go to the model that reads phoneme tags, so they get their own saved clip.
-    const settings = { ...configured, modelId: request.modelId };
-    const key = clipKey(settings, text);
+    const settings = paidVoiceSettingsFrom(process.env);
+    if (!settings) return undefined;
+    // Lesson sounds like "Iii" are respelled for the voice. Keying on the
+    // respelled text means a better spelling never reuses an old recording.
+    const sent = spokenText(text);
+    const key = clipKey(settings, sent);
     const saved = await this.clips.find(key);
     if (saved) return saved;
-    if (!mayRecordPaidVoice || !(await this.withinDailyBudget(settings, request.text))) return undefined;
+    if (!mayRecordPaidVoice || !(await this.withinDailyBudget(settings, sent))) return undefined;
 
-    const clip = await this.elevenLabs.synthesize(text, request, settings);
+    const clip = await this.elevenLabs.synthesize(text, sent, settings);
     if (!clip) return undefined;
-    await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text, billedCharacters: request.text.length }, clip);
+    await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text: sent, billedCharacters: sent.length }, clip);
     return clip;
   }
 

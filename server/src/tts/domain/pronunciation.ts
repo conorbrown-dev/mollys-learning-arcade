@@ -1,73 +1,27 @@
 /**
  * Lesson narration writes a short vowel sound as a stretched letter, like
  * "Fff. Iii. Shh." for fish. Read as plain text, the paid voice says "Iii" as
- * a long ee and "Aaa" as a long ay, which teaches the wrong sound. So before a
- * recording, each stretched vowel is wrapped in a phoneme tag that spells out
- * the short sound. Only the ElevenLabs Flash v2 model reads phoneme tags, so
- * text with a tag is recorded with that model instead of the usual one.
+ * a long sound (ee, or eye). Phoneme tags did not help either: the voice said
+ * eye. So the stretched vowel is respelled the way a person would write the
+ * short sound, "Ihh" for the i in fish, before it goes to the voice.
+ *
+ * Each respelling has the same length as what it replaces, so the voice's
+ * per-character timings still line up with the words on screen.
  */
 
-/** The English-only ElevenLabs model that understands phoneme tags. */
-export const PHONEME_MODEL_ID = "eleven_flash_v2";
+/** How to write each short vowel so the voice says it short: i as in itch, e as in egg, o as in octopus, u as in up. */
+const SHORT_VOWEL_SPELLINGS: Readonly<Record<string, string>> = { e: "ehh", i: "ihh", o: "ahh", u: "uhh" };
 
-/** Short vowel sounds in CMU Arpabet: a as in apple, e as in egg, i as in itch, o as in octopus, u as in up. */
-const SHORT_VOWEL_SOUNDS: Readonly<Record<string, string>> = { a: "AE1", e: "EH1", i: "IH1", o: "AA1", u: "AH1" };
+/** A vowel written exactly three times on its own, like "Iii" or "uuu". Short a has no clear respelling, so it is left alone. */
+const STRETCHED_VOWEL = /(?<!\p{L})([eiou])\1\1(?!\p{L})/giu;
 
-/** A vowel written three or more times on its own, like "Iii" or "aaa". */
-const STRETCHED_VOWEL = /(?<!\p{L})([aeiou])\1{2,}(?!\p{L})/giu;
-
-/** What to send to ElevenLabs for one piece of text. */
-export interface PaidSpeechRequest {
-  /** The text sent to the voice, with phoneme tags where needed. */
-  text: string;
-  /** The model that should read it. */
-  modelId: string;
-  /**
-   * For each character of the original text, where it sits in the sent text.
-   * Lets per-character timings be traced back to the words on screen.
-   */
-  originalPositions: number[];
+function matchCase(spelling: string, written: string): string {
+  if (written === written.toUpperCase()) return spelling.toUpperCase();
+  if (written[0] === written[0].toUpperCase()) return spelling[0].toUpperCase() + spelling.slice(1);
+  return spelling;
 }
 
-export function paidSpeechRequest(text: string, modelId: string): PaidSpeechRequest {
-  let sent = "";
-  const originalPositions: number[] = [];
-  let copied = 0;
-  const copyOriginal = (end: number): void => {
-    for (; copied < end; copied += 1) {
-      originalPositions.push(sent.length);
-      sent += text[copied];
-    }
-  };
-
-  for (const match of text.matchAll(STRETCHED_VOWEL)) {
-    const start = match.index ?? 0;
-    copyOriginal(start);
-    sent += `<phoneme alphabet="cmu-arpabet" ph="${SHORT_VOWEL_SOUNDS[match[1].toLowerCase()]}">`;
-    copyOriginal(start + match[0].length);
-    sent += "</phoneme>";
-  }
-  copyOriginal(text.length);
-
-  return { text: sent, modelId: sent === text ? modelId : PHONEME_MODEL_ID, originalPositions };
-}
-
-/**
- * The voice may report timings for the text it was sent, tags and all. Keeps
- * only the characters of the original text, so read-along can use them.
- * Returns undefined when the timings fit neither text.
- */
-export function timingsForOriginal(
-  original: string,
-  request: PaidSpeechRequest,
-  characters: readonly string[],
-  starts: readonly number[],
-): { characters: string[]; characterStartTimesSeconds: number[] } | undefined {
-  const joined = characters.join("");
-  if (joined === original) return { characters: [...characters], characterStartTimesSeconds: [...starts] };
-  if (joined !== request.text || characters.length !== request.text.length) return undefined;
-  return {
-    characters: request.originalPositions.map((position) => characters[position]),
-    characterStartTimesSeconds: request.originalPositions.map((position) => starts[position]),
-  };
+/** The text to send to the voice; the same as the input when nothing needs respelling. */
+export function spokenText(text: string): string {
+  return text.replace(STRETCHED_VOWEL, (written: string, vowel: string) => matchCase(SHORT_VOWEL_SPELLINGS[vowel.toLowerCase()], written));
 }

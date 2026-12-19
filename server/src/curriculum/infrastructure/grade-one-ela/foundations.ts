@@ -37,11 +37,11 @@ export const GRADE_ONE_FOUNDATION_SPECS: readonly LessonSkillSpec[] = [
     independent: [
       q("vs-i1", "What vowel sound do you hear in home?", "long o", ["long o", "short o"], "Home says the letter name o, so it is long o.", "Say the word: home. What vowel sound do you hear in home?"),
       q("vs-i2", "What vowel sound do you hear in net?", "short e", ["short e", "long e"], "Net has a quick e, so it is short e.", "Say the word: net. What vowel sound do you hear in net?"),
-      q("vs-i3", "Which word has a long vowel sound?", "five", ["five", "fin"], "Five says the letter name i. Fin has a quick short i.", "Say the words: five, fin. Which word has a long vowel sound, five or fin?"),
+      q("vs-i3", "Which word has a long vowel sound?", "five", ["five", "fin"], "Five says the letter name i. Fin has a quick short i.", "Say the word five... Now say the word fin. Which word has the long vowel sound?"),
     ],
     mastery: [
       q("vs-m1", "What vowel sound do you hear in cute?", "long u", ["long u", "short u"], "Cute says the letter name u, so it is long u.", "Say the word: cute. What vowel sound do you hear in cute?"),
-      q("vs-m2", "Which word has a short vowel sound?", "hop", ["hop", "hope"], "Hop has a quick o. Hope says the letter name o.", "Say the words: hop, hope. Which word has a short vowel sound, hop or hope?"),
+      q("vs-m2", "Which word has a short vowel sound?", "hop", ["hop", "hope"], "Hop has a quick o. Hope says the letter name o.", "Say the word hop... Now say the word hope. Which word has the short vowel sound?"),
       q("vs-m3", "What vowel sound do you hear in tape?", "long a", ["long a", "short a"], "Tape says the letter name a, so it is long a.", "Say the word: tape. What vowel sound do you hear in tape?"),
     ],
   },

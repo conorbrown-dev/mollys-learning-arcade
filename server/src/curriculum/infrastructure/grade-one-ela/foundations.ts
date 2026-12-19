@@ -31,18 +31,18 @@ export const GRADE_ONE_FOUNDATION_SPECS: readonly LessonSkillSpec[] = [
       displayTokens: ["short a", "long a"],
     },
     guided: [
-      q("vs-g1", "What vowel sound do you hear in bike?", "long i", ["long i", "short i"], "Bike says the letter name i, so it is long i.", "Listen. Bike. What vowel sound do you hear?"),
-      q("vs-g2", "What vowel sound do you hear in pot?", "short o", ["short o", "long o"], "Pot has a quick o, so it is short o.", "Listen. Pot. What vowel sound do you hear?"),
+      q("vs-g1", "What vowel sound do you hear in bike?", "long i", ["long i", "short i"], "Bike says the letter name i, so it is long i.", "Bike. What vowel sound do you hear in bike?"),
+      q("vs-g2", "What vowel sound do you hear in pot?", "short o", ["short o", "long o"], "Pot has a quick o, so it is short o.", "Pot. What vowel sound do you hear in pot?"),
     ],
     independent: [
-      q("vs-i1", "What vowel sound do you hear in home?", "long o", ["long o", "short o"], "Home says the letter name o, so it is long o.", "Listen. Home. What vowel sound do you hear?"),
-      q("vs-i2", "What vowel sound do you hear in net?", "short e", ["short e", "long e"], "Net has a quick e, so it is short e.", "Listen. Net. What vowel sound do you hear?"),
+      q("vs-i1", "What vowel sound do you hear in home?", "long o", ["long o", "short o"], "Home says the letter name o, so it is long o.", "Home. What vowel sound do you hear in home?"),
+      q("vs-i2", "What vowel sound do you hear in net?", "short e", ["short e", "long e"], "Net has a quick e, so it is short e.", "Net. What vowel sound do you hear in net?"),
       q("vs-i3", "Which word has a long vowel sound?", "five", ["five", "fin"], "Five says the letter name i. Fin has a quick short i.", "Listen. Five. Fin. Which word has a long vowel sound?"),
     ],
     mastery: [
-      q("vs-m1", "What vowel sound do you hear in cute?", "long u", ["long u", "short u"], "Cute says the letter name u, so it is long u.", "Listen. Cute. What vowel sound do you hear?"),
+      q("vs-m1", "What vowel sound do you hear in cute?", "long u", ["long u", "short u"], "Cute says the letter name u, so it is long u.", "Cute. What vowel sound do you hear in cute?"),
       q("vs-m2", "Which word has a short vowel sound?", "hop", ["hop", "hope"], "Hop has a quick o. Hope says the letter name o.", "Listen. Hop. Hope. Which word has a short vowel sound?"),
-      q("vs-m3", "What vowel sound do you hear in tape?", "long a", ["long a", "short a"], "Tape says the letter name a, so it is long a.", "Listen. Tape. What vowel sound do you hear?"),
+      q("vs-m3", "What vowel sound do you hear in tape?", "long a", ["long a", "short a"], "Tape says the letter name a, so it is long a.", "Tape. What vowel sound do you hear in tape?"),
     ],
   },
   {

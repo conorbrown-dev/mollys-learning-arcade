@@ -67,7 +67,7 @@ describe("TtsService", () => {
     const settings = paidVoiceSettingsFrom(process.env)!;
     const { service, elevenLabs, clips } = setup({ recorded: { audio: fakeMp3(3), mimeType: "audio/mpeg", wordStarts: [0] } });
     await service.vowelSoundClip("short-i", true);
-    expect(elevenLabs.synthesize).toHaveBeenCalledWith("ih", "ih", expect.anything(), expect.objectContaining({ stability: 1 }));
+    expect(elevenLabs.synthesize).toHaveBeenCalledWith("it", "it", expect.anything(), expect.objectContaining({ stability: 1 }));
     expect(clips.save).toHaveBeenCalledWith(expect.objectContaining({ key: soundKey(settings, vowelSound("short-i")!), billedCharacters: 2 }), expect.anything());
     await expect(service.vowelSoundClip("short-i", false)).resolves.toBeUndefined();
   });
@@ -79,6 +79,13 @@ describe("TtsService", () => {
     // 0.28 s to 0.55 s is frames 10 to 21.
     expect(frames).toBe(12);
     expect(clips.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ audio: clip!.audio }));
+  });
+
+  it("keeps only the i from the recorded word it, cutting before the t", async () => {
+    const { service } = setup({ recorded: { audio: fakeMp3(60), mimeType: "audio/mpeg", wordStarts: [0], voicedFrom: 0.3, voicedTo: 0.6, letterStarts: [0.3, 0.45], letterEnds: [0.46, 0.6] } });
+    const clip = await service.vowelSoundClip("short-i", true);
+    // 0.28 s to 0.45 s is frames 10 to 17.
+    expect(clip!.audio.length / 208).toBe(8);
   });
 
   it("never keeps more than the longest single sound", async () => {

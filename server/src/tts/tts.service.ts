@@ -100,7 +100,7 @@ export class TtsService {
 
     const recorded = await this.elevenLabs.synthesize(sent, sent, settings, SOUND_DELIVERY);
     if (!recorded) return undefined;
-    const clip = shortSound(recorded);
+    const clip = shortSound(recorded, sound.keepLetters);
     await this.clips.save({ key, provider: PAID_PROVIDER, voiceId: settings.voiceId, modelId: settings.modelId, text: `${sound.id}: ${sent}`, billedCharacters: sent.length }, clip);
     return clip;
   }
@@ -153,12 +153,20 @@ const SOUND_TAIL_SECONDS = 0.05;
 export const MAX_SOUND_SECONDS = 0.6;
 
 /** Cuts the silence around a recorded sound and keeps it short. */
-function shortSound(recorded: RecordedSpeech): SpeechClip {
+function shortSound(recorded: RecordedSpeech, keepLetters?: number): SpeechClip {
   const mp3 = recorded.mimeType === "audio/mpeg" ? readMp3(recorded.audio) : undefined;
   if (!mp3) return { audio: recorded.audio, mimeType: recorded.mimeType, wordStarts: [0] };
   const from = Math.max(0, (recorded.voicedFrom ?? 0) - SOUND_LEAD_IN_SECONDS);
-  const to = Math.min(recorded.voicedTo !== undefined ? recorded.voicedTo + SOUND_TAIL_SECONDS : mp3.seconds, from + MAX_SOUND_SECONDS);
+  const to = Math.min(keepLetters ? keptLettersEnd(recorded, keepLetters) ?? mp3.seconds : recorded.voicedTo !== undefined ? recorded.voicedTo + SOUND_TAIL_SECONDS : mp3.seconds, from + MAX_SOUND_SECONDS);
   return { audio: trimMp3(mp3, from, to), mimeType: "audio/mpeg", wordStarts: [0] };
+}
+
+/** Where the kept letters stop: the earlier of their end and the next letter's start, with no tail. */
+function keptLettersEnd(recorded: RecordedSpeech, keepLetters: number): number | undefined {
+  const end = recorded.letterEnds?.[keepLetters - 1];
+  const next = recorded.letterStarts?.[keepLetters];
+  if (end === undefined) return undefined;
+  return next === undefined ? end : Math.min(end, next);
 }
 
 /**

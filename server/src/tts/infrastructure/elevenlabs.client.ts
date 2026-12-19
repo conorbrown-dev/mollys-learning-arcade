@@ -22,6 +22,9 @@ export interface DeliveryOverrides {
 export interface RecordedSpeech extends SpeechClip {
   voicedFrom?: number;
   voicedTo?: number;
+  /** When each letter of the sent text starts and ends, in seconds. */
+  letterStarts?: number[];
+  letterEnds?: number[];
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -69,7 +72,7 @@ export class ElevenLabsClient {
         : [];
       const ends = body.alignment?.character_end_times_seconds;
       const voiced = isNumberArray(starts) && isNumberArray(ends) && starts.length > 0 && ends.length === starts.length
-        ? { voicedFrom: Math.min(...starts), voicedTo: Math.max(...ends) }
+        ? { voicedFrom: Math.min(...starts), voicedTo: Math.max(...ends), letterStarts: starts, letterEnds: ends }
         : {};
       return { audio: Buffer.from(body.audio_base64, "base64"), mimeType: "audio/mpeg", wordStarts, ...voiced };
     } catch (error) {

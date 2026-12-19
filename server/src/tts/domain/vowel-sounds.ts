@@ -15,12 +15,18 @@ export interface VowelSound {
   example: string;
   /** What the voice is asked to say to make the sound. */
   spelling: string;
+  /**
+   * When set, `spelling` is a short word and only its first letters are kept.
+   * Short i said alone ("ih") came out as a long i, but the voice always says
+   * the i in "it" short, so it records "it" and keeps the sound before the t.
+   */
+  keepLetters?: number;
 }
 
 export const VOWEL_SOUNDS: readonly VowelSound[] = [
   { id: "short-a", label: "Short a", example: "apple", spelling: "aa" },
   { id: "short-e", label: "Short e", example: "egg", spelling: "eh" },
-  { id: "short-i", label: "Short i", example: "fish", spelling: "ih" },
+  { id: "short-i", label: "Short i", example: "fish", spelling: "it", keepLetters: 1 },
   { id: "short-o", label: "Short o", example: "octopus", spelling: "ah" },
   { id: "short-u", label: "Short u", example: "umbrella", spelling: "uh" },
   { id: "long-a", label: "Long a", example: "cake", spelling: "ay" },

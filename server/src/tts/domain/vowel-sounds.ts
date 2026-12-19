@@ -76,7 +76,11 @@ export function stretchedVowelIn(word: string): VowelSound | undefined {
 }
 
 /** A run of ordinary words to record as speech, or one vowel sound to play from the library. */
-export type SpeechPart = { kind: "words"; text: string; wordCount: number } | { kind: "sound"; sound: VowelSound };
+export type SpeechPart =
+  | { kind: "words"; text: string; wordCount: number }
+  | { kind: "sound"; sound: VowelSound }
+  /** Silence of a set length, from a "..." in the text. */
+  | { kind: "pause"; seconds: number };
 
 const HAS_WORD = /[\p{L}\p{N}]/u;
 

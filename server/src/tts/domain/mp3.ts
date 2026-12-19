@@ -100,3 +100,18 @@ export function trimMp3(audio: Mp3Audio, fromSeconds: number, toSeconds: number)
   const end = last + 1 < count ? audio.frameOffsets[last + 1] : audio.frames.length;
   return audio.frames.subarray(audio.frameOffsets[first], end);
 }
+
+/**
+ * Frames of silence in the same format as `like`: each is one of its frames
+ * with everything after the header zeroed, which a player decodes as quiet.
+ */
+export function silentMp3(like: Mp3Audio, seconds: number): Buffer {
+  const frameSeconds = like.samplesPerFrame / like.sampleRate;
+  const count = Math.max(1, Math.round(seconds / frameSeconds));
+  const end = like.frameOffsets.length > 1 ? like.frameOffsets[1] : like.frames.length;
+  const frame = Buffer.from(like.frames.subarray(like.frameOffsets[0], end));
+  // Without a CRC (protection bit set) the side information starts right after the 4-byte header.
+  const headerBytes = (frame[1] & 0x01) === 1 ? 4 : 6;
+  frame.fill(0, headerBytes);
+  return Buffer.concat(Array.from({ length: count }, () => frame));
+}

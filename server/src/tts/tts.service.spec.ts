@@ -2,6 +2,7 @@ import { ServiceUnavailableException } from "@nestjs/common";
 import { MAX_SOUND_SECONDS, TtsService, clipKey, soundKey } from "./tts.service";
 import { FRAME_SECONDS, fakeMp3 } from "./testing/fake-mp3";
 import { vowelSound } from "./domain/vowel-sounds";
+import { PAUSE_SECONDS } from "./domain/pauses";
 import { PronunciationDictionary } from "./infrastructure/pronunciation-dictionary";
 import { paidVoiceSettingsFrom } from "./domain/voice-settings";
 
@@ -92,6 +93,16 @@ describe("TtsService", () => {
     const { service } = setup({ recorded: { audio: fakeMp3(100), mimeType: "audio/mpeg", wordStarts: [0], voicedFrom: 0.1, voicedTo: 2 } });
     const clip = await service.vowelSoundClip("long-o", true);
     expect((clip!.audio.length / 208) * FRAME_SECONDS).toBeLessThanOrEqual(MAX_SOUND_SECONDS + 2 * FRAME_SECONDS);
+  });
+
+  it("records each side of a ... on its own and puts a set silence between them", async () => {
+    const { service, elevenLabs } = setup();
+    elevenLabs.synthesize.mockImplementation(async (shown: string) => ({ audio: fakeMp3(10), mimeType: "audio/mpeg", wordStarts: shown.split(" ").map((_, index) => index * 0.1) }));
+    const clip = await service.synthesize({ text: "Say it: net... Which one?", mayRecordPaidVoice: true });
+    expect(elevenLabs.synthesize.mock.calls.map((call) => call[0])).toEqual(["Say it: net.", "Which one?"]);
+    const pauseFrames = Math.round(PAUSE_SECONDS / FRAME_SECONDS);
+    expect(clip.audio.length / 208).toBe(20 + pauseFrames);
+    expect(clip.wordStarts.slice(3)[0]).toBeCloseTo((10 + pauseFrames) * FRAME_SECONDS, 2);
   });
 
   it("records the whole sentence when the parts cannot be joined", async () => {

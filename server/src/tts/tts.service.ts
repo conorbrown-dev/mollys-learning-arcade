@@ -1,7 +1,8 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { spokenText } from "./domain/pronunciation";
-import { readMp3, trimMp3 } from "./domain/mp3";
+import { readMp3, silentMp3, trimMp3, type Mp3Audio } from "./domain/mp3";
+import { splitAtPauses } from "./domain/pauses";
 import type { SpeechClip } from "./domain/speech-clip";
 import { splitAtVowelSounds, vowelSound, type SpeechPart, type VowelSound } from "./domain/vowel-sounds";
 import { paidVoiceSettingsFrom, type PaidVoiceSettings } from "./domain/voice-settings";
@@ -68,7 +69,10 @@ export class TtsService {
     // A vowel said alone ("fff, iii, shh") plays the library recording of
     // that sound, short or long to match the word being sounded out, with
     // the words around it recorded as speech.
-    const parts = splitAtVowelSounds(text, { context, lookup: this.dictionary.vowelsOf });
+    // A "..." becomes a set silence between separately recorded parts.
+    const options = { context, lookup: this.dictionary.vowelsOf };
+    const paused = splitAtPauses(text, options);
+    const parts = paused.length > 0 ? paused : splitAtVowelSounds(text, options);
     if (parts.length > 0) {
       const joined = await this.joinedClip(parts, settings, mayRecordPaidVoice);
       if (joined) return joined;
@@ -109,17 +113,30 @@ export class TtsService {
   private async joinedClip(parts: readonly SpeechPart[], settings: PaidVoiceSettings, mayRecordPaidVoice: boolean): Promise<SpeechClip | undefined> {
     const clips = await Promise.all(parts.map((part) => part.kind === "sound"
       ? this.libraryClip(part.sound, settings, mayRecordPaidVoice)
-      : this.recordedClip(part.text, settings, mayRecordPaidVoice)));
-    const frames: Buffer[] = [];
-    const wordStarts: number[] = [];
-    let timingsMatch = true;
-    let sampleRate: number | undefined;
-    let offset = 0;
+      : part.kind === "words" ? this.recordedClip(part.text, settings, mayRecordPaidVoice) : Promise.resolve(undefined)));
+    const audio: Array<Mp3Audio | undefined> = [];
     for (const [index, part] of parts.entries()) {
       const clip = clips[index];
       const mp3 = clip && clip.mimeType === "audio/mpeg" ? readMp3(clip.audio) : undefined;
-      if (!clip || !mp3 || (sampleRate !== undefined && mp3.sampleRate !== sampleRate)) return undefined;
-      sampleRate = mp3.sampleRate;
+      if (part.kind !== "pause" && !mp3) return undefined;
+      audio.push(mp3);
+    }
+    const spoken = audio.filter((mp3): mp3 is Mp3Audio => mp3 !== undefined);
+    if (spoken.length === 0 || spoken.some((mp3) => mp3.sampleRate !== spoken[0].sampleRate)) return undefined;
+
+    const frames: Buffer[] = [];
+    const wordStarts: number[] = [];
+    let timingsMatch = true;
+    let offset = 0;
+    for (const [index, part] of parts.entries()) {
+      if (part.kind === "pause") {
+        const silence = silentMp3(spoken[0], part.seconds);
+        frames.push(silence);
+        offset += readMp3(silence)?.seconds ?? part.seconds;
+        continue;
+      }
+      const mp3 = audio[index]!;
+      const clip = clips[index]!;
       if (part.kind === "sound") wordStarts.push(roundSeconds(offset));
       else if (clip.wordStarts.length === part.wordCount) wordStarts.push(...clip.wordStarts.map((start) => roundSeconds(offset + start)));
       else timingsMatch = false;
